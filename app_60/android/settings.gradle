@@ -1,0 +1,50 @@
+pluginManagement {
+    def flutterSdkPath = {
+        def properties = new Properties()
+        file("local.properties").withInputStream { properties.load(it) }
+        def flutterSdkPath = properties.getProperty("flutter.sdk")
+        assert flutterSdkPath != null, "flutter.sdk not set in local.properties"
+        return flutterSdkPath
+    }()
+
+    includeBuild("$flutterSdkPath/packages/flutter_tools/gradle")
+
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+
+    // Ensure every Kotlin Gradle plugin resolve is 2.2.0 (plugins' own buildscripts often pin 1.7/1.8).
+    resolutionStrategy {
+        eachPlugin {
+            if (requested.id.id == "org.jetbrains.kotlin.android"
+                    || requested.id.id == "org.jetbrains.kotlin.jvm"
+                    || requested.id.id == "kotlin-android") {
+                useModule("org.jetbrains.kotlin:kotlin-gradle-plugin:2.2.0")
+            }
+        }
+    }
+}
+
+plugins {
+    id "dev.flutter.flutter-plugin-loader" version "1.0.0"
+    id "com.android.application" version "8.1.0" apply false
+    id "org.jetbrains.kotlin.android" version "2.2.0" apply false
+}
+
+include ":app"
+
+// FORCE_KOTLIN_22
+gradle.beforeProject { project ->
+    try {
+        project.buildscript.configurations.classpath.resolutionStrategy {
+            force "org.jetbrains.kotlin:kotlin-gradle-plugin:2.2.0"
+            force "org.jetbrains.kotlin:kotlin-stdlib:2.2.0"
+            force "org.jetbrains.kotlin:kotlin-stdlib-jdk7:2.2.0"
+            force "org.jetbrains.kotlin:kotlin-stdlib-jdk8:2.2.0"
+        }
+    } catch (Throwable ignored) {
+    }
+}
+

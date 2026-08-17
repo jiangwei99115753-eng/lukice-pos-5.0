@@ -1,0 +1,5 @@
+-rw-r--r-- 1 root root 38143014 2009-01-01 07:00 /system/framework/framework.jar
+-rw-r--r-- 1 root root 22188111 2009-01-01 07:00 /system/framework/services.jar
+5Lcom/common/sdk/thermalprinter/ThermalPrinterService;
+ThermalPrinter
+ThermalPrinterService add

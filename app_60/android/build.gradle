@@ -1,0 +1,57 @@
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.buildDir = "../build"
+
+// Force Kotlin 2.2 into every Flutter plugin buildscript BEFORE that script resolves
+// classpath. Plugins like device_info_plus still pin kotlin-gradle-plugin:1.7.22 in
+// their own build.gradle; without this, release hits "metadata 2.2.0, expected 1.8.0".
+gradle.beforeProject { project ->
+    if (project == rootProject) {
+        return
+    }
+    project.ext.kotlin_version = "2.2.0"
+    try {
+        project.buildscript.configurations.classpath.resolutionStrategy {
+            force "org.jetbrains.kotlin:kotlin-gradle-plugin:2.2.0"
+            eachDependency { details ->
+                if (details.requested.group == "org.jetbrains.kotlin") {
+                    details.useVersion("2.2.0")
+                    details.because("Align Flutter plugin Kotlin with app (2.2 metadata)")
+                }
+            }
+        }
+    } catch (Throwable ignored) {
+    }
+}
+
+subprojects { sub ->
+    sub.buildDir = "${rootProject.buildDir}/${sub.name}"
+    sub.ext.kotlin_version = "2.2.0"
+
+    def addSkipMetadata = {
+        sub.tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach { task ->
+            task.kotlinOptions {
+                if (!freeCompilerArgs.contains("-Xskip-metadata-version-check")) {
+                    freeCompilerArgs += ["-Xskip-metadata-version-check"]
+                }
+            }
+        }
+    }
+
+    sub.pluginManager.withPlugin("org.jetbrains.kotlin.android", addSkipMetadata)
+    sub.pluginManager.withPlugin("kotlin-android", addSkipMetadata)
+    // Legacy apply plugin: 'kotlin-android' resolves as org.jetbrains.kotlin.android on KGP 2.x
+}
+
+subprojects {
+    project.evaluationDependsOn(":app")
+}
+
+tasks.register("clean", Delete) {
+    delete rootProject.buildDir
+}

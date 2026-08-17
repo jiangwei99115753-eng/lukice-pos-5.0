@@ -1,0 +1,5 @@
+node_modules
+auth_info
+.git
+*.md
+.DS_Store

@@ -1,0 +1,55 @@
+category,name,price,note,sort_order,active
+General,Expense,10000,,0,1
+General,Gasoline,40000,,0,1
+Accommodation,Leng Saysana Double Room Mountain view,350000,1 night,0,1
+Accommodation,Leng Saysana Double room,252000,1 night,0,1
+Accommodation,Leng Saysana Twin room (2 beds),350000,1 night,0,1
+Activities,Full day tour Rock climbing,1000000,1 person,0,1
+Activities,Full day tour service,430000,1 person,0,1
+Activities,Half day tour Rock climbing,750000,1 person,0,1
+Activities,Half day tour service,400000,1 person,0,1
+Activities,Kayaking,100000,1 person,0,1
+Activities,River Tubing,130000,1 person,0,1
+Activities,Zipline,300000,1 person,0,1
+BUS,PRIVSTE VAN VV-VTE,1700000,,0,1
+BUS,Shuttle bus to Luang Prabang,350000,1 person,0,1
+BUS,VV- Hanoi Sleeping bus,1000000,,0,1
+BUS,VV- Savannakhet Sleeping bus,550000,02:00pm-06:00am,0,1
+BUS,VV- THAI Bridge,250000,,0,1
+BUS,VV-4000 Islands Sleeping bus,880000,02:00pm-11:00am,0,1
+BUS,VV-Bangkok,1000000,,0,1
+BUS,VV-Chiengmai,1200000,,0,1
+BUS,VV-Danang Sleeping bus,1150000,,0,1
+BUS,VV-Hue Sleeping bus,1000000,,0,1
+BUS,VV-Nongkhai,300000,,0,1
+BUS,VV-Pakse Sleeping bus,550000,02:00pm-06:00am,0,1
+BUS,VV-Pattaya,1200000,,0,1
+BUS,VV-Phanomphen Sleeping bus,1550000,,0,1
+BUS,VV-Siemreap Sleeping bus,1550000,,0,1
+BUS,VV-Thakhet Sleeping bus,550000,02:00 pm-02:00am,0,1
+BUS,VV-Udonthani,330000,,0,1
+BUS,VV-VTE,150000,,0,1
+BUS,VV-Vinh Sleeping bus,1000000,,0,1
+BUS,bus to Vientiane 16:00,170000,1 person,0,1
+BUS,vv-Thakhet VIP BUS,450000,,0,1
+Balloon & Paragliding,Hot air balloon (safety insurance included),2000000,1 person,0,1
+Balloon & Paragliding,Paragliding (safety insurance included),1600000,1 person,0,1
+Buggy,Buggy car 2 Seats 1 hour,500000,1 buggy,0,1
+Buggy,Buggy car 2 Seats 2 hours,600000,1 buggy,0,1
+Buggy,Buggy car 4 Seats 1 hour,700000,1 buggy,0,1
+Buggy,Buggy car 4 Seats 2 hours,850000,1 buggy,0,1
+Laundry,6-hour Rush,21000,,0,1
+Laundry,Delicate Wash,38000,,0,1
+Laundry,Delicate Wash + 6-hour Rush,59000,,0,1
+Laundry,Delicate Wash + Dryer only,53000,,0,1
+Laundry,Dryer only,15000,,0,1
+Laundry,Laundry service 1kg,30000,1kg,0,0
+Laundry,Quick wash,30000,,0,1
+Laundry,Quick wash+Dryer only,45000,,0,1
+Laundry,Shoe Washing,85000,,0,1
+Laundry,Stain Removal,20000,,0,1
+Shuttle & Transport,Scooter rental all day (24 hours),180000,1 bike,0,1
+Shuttle & Transport,Shuttle bus to Vientiane 09:00/10:00/12:00/14:00,150000,1 person,0,0
+Shuttle & Transport,TUTU - train station,90000,1 person,0,1
+Shuttle & Transport,tutu car,80000,,0,0
+Train,VV - Luang Prabang,297000,1 person,0,1

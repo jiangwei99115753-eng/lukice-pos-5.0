@@ -1,0 +1,14 @@
+5.0 merchant release 51013033 — completed 2026-08-17
+
+Drive folder: LukicePOS-Releases-5.0 (1fp5apD_5WBrOrNBvlUqZC0KSsldo3g3A)
+Ubuntu host: sucre@192.168.1.13
+
+| channel   | versionCode | driveFileId                          | status |
+|-----------|-------------|--------------------------------------|--------|
+| p9        | 51013033    | 146WqPgTKH6UYK2TEjre20hYZ-_YrxZ20    | OK     |
+| android   | 51013033    | 13gopW4zOroAb6WRlCwwRNRza72vl8J2z    | OK     |
+| api22/v1  | 61000002    | 1BNjWUOn7ruPLManfWKPautEVYXt8304Z    | OK     |
+| linux zip | 51013033    | 1EewY8nEWr39l5o4Jml5RWIsa5akWL6C4    | OK     |
+
+Ubuntu: lukice_pos_5 running, version 5.0.260817+51013033, 5.0 Web App AKfycbz9ci8…
+U盘 Ventoy/APK: 2.0/4.0 保留 + 5.0 四件套 51013033 / api22 61000002

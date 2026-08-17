@@ -1,0 +1,101 @@
+;Lcom/common/sdk/thermalprinter/IThermalPrinterService$Stub;
+6Lcom/common/sdk/thermalprinter/IThermalPrinterService;
+THERMALPRINTER_SERVICE
++calling reset() when the iterator is closed
+measureText
+setAlgin
+setBold
+setFontSize
+setGray
+setHighlight
+setHighlightPillColor
+setHighlightTextColor
+	setItalic
+setLeftIndent
+setLineSpace
+setMonoSpace
+setTextSize
+setUnderline
+setUnderlineText
+appendLinesToBuilder
+checkStatus
+measureText
+setAlgorithm
+setTextSize
+-$$Nest$smcheckStatus
+checkStatus
+measureText
+setAlgorithmParameterSpec
+setGrayscaleBuffer
+setHighlightColor
+setHighlighted
+setHighlightedDrawable
+setTextSize
+setUnderlineText
+checkStatus
+measureText
+setAlgorithmicDarkeningAllowed
+setGrayscale
+setHighlightColor
+setHighlightTextColor
+setHighlights
+setTextSize
+setTextSizeInPx
+setTextSizeInternal
+setTextSizeUnit
+  setPrintAuthLevel error code = 
+===addStringLine:
+===addStringLineEnd
+EscPosCommandExe
+IThermalPrinterService.java
+>Lcom/common/sdk/thermalprinter/IThermalPrinterService$Default;
+ALcom/common/sdk/thermalprinter/IThermalPrinterService$Stub$Proxy;
+;Lcom/common/sdk/thermalprinter/IThermalPrinterService$Stub;
+6Lcom/common/sdk/thermalprinter/IThermalPrinterService;
+TRANSACTION_measureText
+TRANSACTION_searchMark
+TRANSACTION_setAlgorithm
+TRANSACTION_setPrintAuthLevel
+TRANSACTION_walkPaper
+SThermalPrinterServiceManager: printLogoRaw image length is less than width/8*height
+?ThermalPrinterServiceManager: printLogoRaw return error code = 
+>ThermalPrinterServiceManager: printString return error code = 
+addStringLine
+addStringLineEnd
+'addStringLineEnd get font dots null!!!!
+checkStatus
+clearString
+4com.common.sdk.thermalprinter.IThermalPrinterService
+endLine
+enlargeFontSize
+measureText
+print: searchMark error code = 
+!print: setAlgorithm error code = 
+print: walkPaper error code = 
+printLogoRaw
+searchMark
+searchMark return error code = 
+setAlgin
+setAlgorithm
+setAlgorithm ================= 
+(setAlgorithm exception================= 
+!setAlgorithm return error code = 
+setAlgorithm================= 
+setAutoAdjGray
+setBold
+setFontSize
+setGray
+setGrayedOut
+setHighlight
+setHighlightPillColor
+setHighlightTextColor
+	setItalic
+setLeftIndent
+setLineSpace
+setMonoSpace
+setPrintAuthLevel
+&setPrintAuthLevel return error code = 
+setTextSize
+setUnderline
+	walkPaper
+walkPaper return error code = 

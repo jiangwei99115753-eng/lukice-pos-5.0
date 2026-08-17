@@ -1,0 +1,94 @@
+id,recordType,parentId,name,price,imageUrl,note,sku,sortOrder,active,deleted,version,updatedAt
+g-general,GROUP,,General,,,,,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+g-accommodation,GROUP,,Accommodation,,,,,1,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+g-activities,GROUP,,Activities,,,,,2,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+g-bus,GROUP,,BUS,,,,,3,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+g-balloon-paragliding,GROUP,,Balloon & Paragliding,,,,,4,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+g-buggy,GROUP,,Buggy,,,,,5,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+g-laundry,GROUP,,Laundry,,,,,6,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+g-shuttle-transport,GROUP,,Shuttle & Transport,,,,,7,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+g-train,GROUP,,Train,,,,,8,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+g-beverages,GROUP,,Beverages,,,,,9,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+c-general,CATEGORY,g-general,General,,,,,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+c-accommodation,CATEGORY,g-accommodation,Accommodation,,,,,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+c-activities,CATEGORY,g-activities,Activities,,,,,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+c-bus,CATEGORY,g-bus,BUS,,,,,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+c-balloon-paragliding,CATEGORY,g-balloon-paragliding,Balloon & Paragliding,,,,,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+c-buggy,CATEGORY,g-buggy,Buggy,,,,,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+c-laundry,CATEGORY,g-laundry,Laundry,,,,,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+c-shuttle-transport,CATEGORY,g-shuttle-transport,Shuttle & Transport,,,,,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+c-train,CATEGORY,g-train,Train,,,,,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+c-beverages,CATEGORY,g-beverages,Beverages,,,,,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-general-expense,PRODUCT,c-general,Expense,10000,,,10001,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-general-gasoline,PRODUCT,c-general,Gasoline,40000,,,10002,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-accommodation-leng-saysana-double-room-mountain-view,PRODUCT,c-accommodation,Leng Saysana Double Room Mountain view,350000,,1 night,10003,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-accommodation-leng-saysana-double-room,PRODUCT,c-accommodation,Leng Saysana Double room,252000,,1 night,10004,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-accommodation-leng-saysana-twin-room-2-beds,PRODUCT,c-accommodation,Leng Saysana Twin room (2 beds),350000,,1 night,10005,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-activities-full-day-tour-rock-climbing,PRODUCT,c-activities,Full day tour Rock climbing,1000000,,1 person,10006,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-activities-full-day-tour-service,PRODUCT,c-activities,Full day tour service,430000,,1 person,10007,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-activities-half-day-tour-rock-climbing,PRODUCT,c-activities,Half day tour Rock climbing,750000,,1 person,10008,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-activities-half-day-tour-service,PRODUCT,c-activities,Half day tour service,400000,,1 person,10009,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-activities-kayaking,PRODUCT,c-activities,Kayaking,100000,,1 person,10010,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-activities-river-tubing,PRODUCT,c-activities,River Tubing,130000,,1 person,10011,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-activities-zipline,PRODUCT,c-activities,Zipline,300000,,1 person,10012,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-bus-privste-van-vv-vte,PRODUCT,c-bus,PRIVSTE VAN VV-VTE,1700000,,,10013,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-bus-shuttle-bus-to-luang-prabang,PRODUCT,c-bus,Shuttle bus to Luang Prabang,350000,,1 person,10014,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-bus-vv-hanoi-sleeping-bus,PRODUCT,c-bus,VV- Hanoi Sleeping bus,1000000,,,10015,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-bus-vv-savannakhet-sleeping-bus,PRODUCT,c-bus,VV- Savannakhet Sleeping bus,550000,,02:00pm-06:00am,10016,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-bus-vv-thai-bridge,PRODUCT,c-bus,VV- THAI Bridge,250000,,,10017,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-bus-vv-4000-islands-sleeping-bus,PRODUCT,c-bus,VV-4000 Islands Sleeping bus,880000,,02:00pm-11:00am,10018,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-bus-vv-bangkok,PRODUCT,c-bus,VV-Bangkok,1000000,,,10019,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-bus-vv-chiengmai,PRODUCT,c-bus,VV-Chiengmai,1200000,,,10020,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-bus-vv-danang-sleeping-bus,PRODUCT,c-bus,VV-Danang Sleeping bus,1150000,,,10021,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-bus-vv-hue-sleeping-bus,PRODUCT,c-bus,VV-Hue Sleeping bus,1000000,,,10022,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-bus-vv-nongkhai,PRODUCT,c-bus,VV-Nongkhai,300000,,,10023,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-bus-vv-pakse-sleeping-bus,PRODUCT,c-bus,VV-Pakse Sleeping bus,550000,,02:00pm-06:00am,10024,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-bus-vv-pattaya,PRODUCT,c-bus,VV-Pattaya,1200000,,,10025,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-bus-vv-phanomphen-sleeping-bus,PRODUCT,c-bus,VV-Phanomphen Sleeping bus,1550000,,,10026,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-bus-vv-siemreap-sleeping-bus,PRODUCT,c-bus,VV-Siemreap Sleeping bus,1550000,,,10027,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-bus-vv-thakhet-sleeping-bus,PRODUCT,c-bus,VV-Thakhet Sleeping bus,550000,,02:00 pm-02:00am,10028,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-bus-vv-udonthani,PRODUCT,c-bus,VV-Udonthani,330000,,,10029,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-bus-vv-vte,PRODUCT,c-bus,VV-VTE,150000,,,10030,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-bus-vv-vinh-sleeping-bus,PRODUCT,c-bus,VV-Vinh Sleeping bus,1000000,,,10031,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-bus-bus-to-vientiane-16-00,PRODUCT,c-bus,bus to Vientiane 16:00,170000,,1 person,10032,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-bus-vv-thakhet-vip-bus,PRODUCT,c-bus,vv-Thakhet VIP BUS,450000,,,10033,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-balloon-paragliding-hot-air-balloon-safety-insurance-included,PRODUCT,c-balloon-paragliding,Hot air balloon (safety insurance included),2000000,,1 person,10034,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-balloon-paragliding-paragliding-safety-insurance-included,PRODUCT,c-balloon-paragliding,Paragliding (safety insurance included),1600000,,1 person,10035,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-buggy-buggy-car-2-seats-1-hour,PRODUCT,c-buggy,Buggy car 2 Seats 1 hour,500000,,1 buggy,10036,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-buggy-buggy-car-2-seats-2-hours,PRODUCT,c-buggy,Buggy car 2 Seats 2 hours,600000,,1 buggy,10037,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-buggy-buggy-car-4-seats-1-hour,PRODUCT,c-buggy,Buggy car 4 Seats 1 hour,700000,,1 buggy,10038,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-buggy-buggy-car-4-seats-2-hours,PRODUCT,c-buggy,Buggy car 4 Seats 2 hours,850000,,1 buggy,10039,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-laundry-6-hour-rush,PRODUCT,c-laundry,6-hour Rush,21000,,,10040,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-laundry-delicate-wash,PRODUCT,c-laundry,Delicate Wash,38000,,,10041,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-laundry-delicate-wash-6-hour-rush,PRODUCT,c-laundry,Delicate Wash + 6-hour Rush,59000,,,10042,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-laundry-delicate-wash-dryer-only,PRODUCT,c-laundry,Delicate Wash + Dryer only,53000,,,10043,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-laundry-dryer-only,PRODUCT,c-laundry,Dryer only,15000,,,10044,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-laundry-laundry-service-1kg,PRODUCT,c-laundry,Laundry service 1kg,30000,,1kg,10045,0,FALSE,FALSE,1,2026-07-30T08:34:35.000Z
+p-laundry-quick-wash,PRODUCT,c-laundry,Quick wash,30000,,,10046,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-laundry-quick-wash-dryer-only,PRODUCT,c-laundry,Quick wash+Dryer only,45000,,,10047,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-laundry-shoe-washing,PRODUCT,c-laundry,Shoe Washing,85000,,,10048,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-laundry-stain-removal,PRODUCT,c-laundry,Stain Removal,20000,,,10049,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-shuttle-transport-scooter-rental-all-day-24-hours,PRODUCT,c-shuttle-transport,Scooter rental all day (24 hours),180000,,1 bike,10050,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-shuttle-transport-shuttle-bus-to-vientiane-09-00-10-00-12-00-14-00,PRODUCT,c-shuttle-transport,Shuttle bus to Vientiane 09:00/10:00/12:00/14:00,150000,,1 person,10051,0,FALSE,FALSE,1,2026-07-30T08:34:35.000Z
+p-shuttle-transport-tutu-train-station,PRODUCT,c-shuttle-transport,TUTU - train station,90000,,1 person,10052,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-shuttle-transport-tutu-car,PRODUCT,c-shuttle-transport,tutu car,80000,,,10053,0,FALSE,FALSE,1,2026-07-30T08:34:35.000Z
+p-train-vv-luang-prabang,PRODUCT,c-train,VV - Luang Prabang,297000,,1 person,10054,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-bev-beerlao-lager,PRODUCT,c-beverages,Beerlao Lager,25000,,640ml bottle,10055,0,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-bev-beerlao-dark,PRODUCT,c-beverages,Beerlao Dark,28000,,640ml bottle,10056,1,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-bev-beerlao-gold,PRODUCT,c-beverages,Beerlao Gold,30000,,bottle,10057,2,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-bev-beerlao-white,PRODUCT,c-beverages,Beerlao White Lager,28000,,bottle,10058,3,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-bev-pepsi,PRODUCT,c-beverages,Pepsi,15000,,can / bottle,10059,4,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-bev-coca-cola,PRODUCT,c-beverages,Coca-Cola,15000,,can / bottle,10060,5,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-bev-sprite,PRODUCT,c-beverages,Sprite,15000,,can / bottle,10061,6,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-bev-7up,PRODUCT,c-beverages,7UP,15000,,can / bottle,10062,7,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-bev-mirinda-orange,PRODUCT,c-beverages,Mirinda Orange,15000,,can / bottle,10063,8,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-bev-fanta,PRODUCT,c-beverages,Fanta,15000,,can / bottle,10064,9,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-bev-water-05l,PRODUCT,c-beverages,Drinking Water 0.5L,8000,,bottle,10065,10,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-bev-water-15l,PRODUCT,c-beverages,Drinking Water 1.5L,12000,,bottle,10066,11,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-bev-tiger-head-water,PRODUCT,c-beverages,Tiger Head Water,10000,,bottle,10067,12,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-bev-red-bull,PRODUCT,c-beverages,Red Bull,20000,,can,10068,13,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-bev-lao-coffee-hot,PRODUCT,c-beverages,Lao Coffee (hot),20000,,cup,10069,14,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-bev-lao-coffee-iced,PRODUCT,c-beverages,Lao Iced Coffee,25000,,cup,10070,15,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-bev-fresh-coconut,PRODUCT,c-beverages,Fresh Coconut,20000,,1 pc,10071,16,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-bev-fruit-shake,PRODUCT,c-beverages,Fruit Shake,25000,,glass,10072,17,TRUE,FALSE,1,2026-07-30T08:34:35.000Z
+p-bev-orange-juice,PRODUCT,c-beverages,Orange Juice,20000,,glass / bottle,10073,18,TRUE,FALSE,1,2026-07-30T08:34:35.000Z

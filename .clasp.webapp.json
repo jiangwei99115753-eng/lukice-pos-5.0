@@ -1,0 +1,13 @@
+{
+  "scriptId": "1J5Qm36aLvlL4f-knf6WEmvllf8UImY3TYBnxXwBH_PPLk90k4B_L4ODC",
+  "rootDir": ".",
+  "scriptExtensions": [".gs", ".js"],
+  "htmlExtensions": [".html"],
+  "jsonExtensions": [".json"],
+  "filePushOrder": [
+    "Code.gs",
+    "Server50.gs",
+    "SheetOps.gs"
+  ],
+  "skipSubdirectories": true
+}

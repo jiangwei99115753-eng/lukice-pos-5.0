@@ -1,0 +1,98 @@
+group,category,name,price,code,note,imageUrl,sortOrder,active,deleted,groupCode,categoryCode,version,updatedAt
+General,General,Other income,10000,a1000001,,,0,TRUE,FALSE,a,a1,32,2026-08-07T14:31:27+07:00
+General,General,Gasoline,100000,a1000002,,,0,TRUE,FALSE,a,a1,24,2026-08-07T07:11:55+07:00
+General,General,repair&ການສ້ອມແປງ,10000,a1000003,,,0,TRUE,FALSE,a,a1,36,2026-08-07T07:11:55+07:00
+General,General,Second hand sales&ຂາຍມືສອງ,1000000,a1000004,,,0,TRUE,FALSE,a,a1,35,2026-08-07T07:11:55+07:00
+General,Admin,修改帳戶密碼 / ປ່ຽນລະຫັດຜ່ານບັນຊີ,100000,a2000001,admin,,1,TRUE,FALSE,a,a2,1,2026-08-07T07:11:55+07:00
+General,Admin,解鎖帳戶密碼 / ປົດລັອກລະຫັດຜ່ານບັນຊີ,100000,a2000002,admin,,2,TRUE,FALSE,a,a2,1,2026-08-07T07:11:55+07:00
+General,Admin,換設備 / ປ່ຽນອຸປະກອນ,100000,a2000003,admin,,3,TRUE,FALSE,a,a2,1,2026-08-07T07:11:55+07:00
+General,Admin,多個設備使用 / ໃຊ້ຫຼາຍອຸປະກອນ,100000,a2000004,admin,,4,TRUE,FALSE,a,a2,1,2026-08-07T07:11:55+07:00
+General,Admin,無線財務報表 / ລາຍງານການເງິນໄຮ້ສາຍ,100000,a2000005,admin,,5,TRUE,FALSE,a,a2,1,2026-08-07T07:11:55+07:00
+General,Admin,月租 / ຄ່າເຊົ່າລາຍເດືອນ,100000,a2000006,admin,,6,TRUE,FALSE,a,a2,1,2026-08-07T07:11:55+07:00
+General,Admin,年租 / ຄ່າເຊົ່າລາຍປີ,100000,a2000007,admin,,7,TRUE,FALSE,a,a2,1,2026-08-07T07:11:55+07:00
+General,Admin,P8設備 / ອຸປະກອນ P8,100000,a2000008,admin,https://drive.google.com/uc?export=view&id=1418UzqIuwReKJvURbgdhEQ4GY4V25CrO,8,TRUE,FALSE,a,a2,1,2026-08-07T14:44:41+07:00
+General,Admin,P10設備 / ອຸປະກອນ P10,100000,a2000009,admin,https://drive.google.com/uc?export=view&id=1418UzqIuwReKJvURbgdhEQ4GY4V25CrO,9,TRUE,FALSE,a,a2,36,2026-08-07T14:45:38+07:00
+General,Admin,安裝費 / ຄ່າຕິດຕັ້ງ,100000,a2000010,admin,,10,TRUE,FALSE,a,a2,1,2026-08-07T07:11:55+07:00
+Accommodation,Accommodation,Double Room Mountain view,350000,b1000001,1 night,https://drive.google.com/uc?export=view&id=1TznSMOwgvypGH_VfNPKOCqlFQjvOJ3ce,0,TRUE,FALSE,b,b1,26,2026-08-07T14:16:08+07:00
+Accommodation,Accommodation,Double room,250000,b1000002,1 night,https://drive.google.com/uc?export=view&id=16o_MweVdCiZIeMkWk-sa3HXW6XexARAp,0,TRUE,FALSE,b,b1,27,2026-08-07T14:32:33+07:00
+Accommodation,Accommodation,Twin room,350000,b1000003,1 night,https://drive.google.com/uc?export=view&id=1fJJNv8pvWnK-Dc9w6m9wqNYKcdioSUR5,0,TRUE,FALSE,b,b1,28,2026-08-07T14:32:33+07:00
+Activities,Activities,Full day tour Rock climbing,1000000,c1000001,1 person,https://drive.google.com/uc?export=view&id=1HpPbntiNkG8G8Nz0n7mkHAw1VBGJyxKd,0,TRUE,FALSE,c,c1,1,2026-08-07T14:32:33+07:00
+Activities,Activities,Full day tour service,430000,c1000002,1 person,https://drive.google.com/uc?export=view&id=1vW3-qg62lZ78mZWBv6UqFN4NoVf8mVxn,0,TRUE,FALSE,c,c1,1,2026-08-07T14:32:33+07:00
+Activities,Activities,Half day tour Rock climbing,750000,c1000003,1 person,https://drive.google.com/uc?export=view&id=1Yyzm0NyDh6iNoiP_DyMFA7dUulZmQfKb,0,TRUE,FALSE,c,c1,31,2026-08-07T14:18:14+07:00
+Activities,Activities,Half day tour service,400000,c1000004,1 person,https://drive.google.com/uc?export=view&id=1vW3-qg62lZ78mZWBv6UqFN4NoVf8mVxn,0,TRUE,FALSE,c,c1,34,2026-08-07T14:40:58+07:00
+Activities,Activities,Kayaking,100000,c1000005,1 person,https://drive.google.com/uc?export=view&id=1FIaD1ilXvay9sgcvBaULiM9tlqRyUMIs,0,TRUE,FALSE,c,c1,1,2026-08-07T14:32:33+07:00
+Activities,Activities,River Tubing,130000,c1000006,1 person,https://drive.google.com/uc?export=view&id=1VZMm3Cq791okC09Nqiorrah09R7nOKs_,0,TRUE,FALSE,c,c1,1,2026-08-07T14:32:33+07:00
+Activities,Activities,Zipline,300000,c1000007,1 person,https://drive.google.com/uc?export=view&id=1cJk_D6sF4SYRc8s0w_M804ufc6sovwbS,0,TRUE,FALSE,c,c1,1,2026-08-07T14:32:33+07:00
+BUS,BUS,PRIVSTE VAN VV-VTE,1700000,d1000001,Keep cash with you! (theft risk),https://drive.google.com/uc?export=view&id=1mFSVYDKiyUwWHWCzPANQ6KXp-fJthyZf,0,TRUE,FALSE,d,d1,21,2026-08-07T14:17:40+07:00
+BUS,BUS,Shuttle bus to Luang Prabang,350000,d1000002,Keep cash with you! (theft risk),https://drive.google.com/uc?export=view&id=1KRsIhvGDcwacEGnjqCvukeKTnMWPbsc1,0,TRUE,FALSE,d,d1,1,2026-08-07T14:32:33+07:00
+BUS,BUS,VV- Hanoi Sleeping bus,1000000,d1000003,Keep cash with you! (theft risk),https://drive.google.com/uc?export=view&id=1mFSVYDKiyUwWHWCzPANQ6KXp-fJthyZf,0,TRUE,FALSE,d,d1,22,2026-08-07T14:17:43+07:00
+BUS,BUS,VV- Savannakhet Sleeping bus,550000,d1000004,Keep cash with you! (theft risk),https://drive.google.com/uc?export=view&id=1mFSVYDKiyUwWHWCzPANQ6KXp-fJthyZf,0,TRUE,FALSE,d,d1,23,2026-08-07T14:17:44+07:00
+BUS,BUS,VV- THAI Bridge,250000,d1000005,Keep cash with you! (theft risk),https://drive.google.com/uc?export=view&id=1mFSVYDKiyUwWHWCzPANQ6KXp-fJthyZf,0,TRUE,FALSE,d,d1,23,2026-08-07T14:17:45+07:00
+BUS,BUS,VV-4000 Islands Sleeping bus,880000,d1000006,Keep cash with you! (theft risk),https://drive.google.com/uc?export=view&id=1mFSVYDKiyUwWHWCzPANQ6KXp-fJthyZf,0,TRUE,FALSE,d,d1,24,2026-08-07T14:17:46+07:00
+BUS,BUS,VV-Bangkok,1000000,d1000007,Keep cash with you! (theft risk),https://drive.google.com/uc?export=view&id=1mFSVYDKiyUwWHWCzPANQ6KXp-fJthyZf,0,TRUE,FALSE,d,d1,25,2026-08-07T14:17:47+07:00
+BUS,BUS,VV-Chiengmai,1200000,d1000008,Keep cash with you! (theft risk),https://drive.google.com/uc?export=view&id=1mFSVYDKiyUwWHWCzPANQ6KXp-fJthyZf,0,TRUE,FALSE,d,d1,25,2026-08-07T14:17:49+07:00
+BUS,BUS,VV-Danang Sleeping bus,1150000,d1000009,Keep cash with you! (theft risk),https://drive.google.com/uc?export=view&id=1mFSVYDKiyUwWHWCzPANQ6KXp-fJthyZf,0,TRUE,FALSE,d,d1,25,2026-08-07T14:17:48+07:00
+BUS,BUS,VV-Hue Sleeping bus,1000000,d1000010,Keep cash with you! (theft risk),https://drive.google.com/uc?export=view&id=1mFSVYDKiyUwWHWCzPANQ6KXp-fJthyZf,0,TRUE,FALSE,d,d1,26,2026-08-07T14:17:50+07:00
+BUS,BUS,VV-Nongkhai,300000,d1000011,Keep cash with you! (theft risk),https://drive.google.com/uc?export=view&id=1mFSVYDKiyUwWHWCzPANQ6KXp-fJthyZf,0,TRUE,FALSE,d,d1,1,2026-08-07T07:11:55+07:00
+BUS,BUS,VV-Pakse Sleeping bus,550000,d1000012,Keep cash with you! (theft risk),https://drive.google.com/uc?export=view&id=1mFSVYDKiyUwWHWCzPANQ6KXp-fJthyZf,0,TRUE,FALSE,d,d1,27,2026-08-07T14:17:53+07:00
+BUS,BUS,VV-Pattaya,1200000,d1000013,Keep cash with you! (theft risk),https://drive.google.com/uc?export=view&id=1mFSVYDKiyUwWHWCzPANQ6KXp-fJthyZf,0,TRUE,FALSE,d,d1,1,2026-08-07T07:11:55+07:00
+BUS,BUS,VV-Phanomphen Sleeping bus,1550000,d1000014,Keep cash with you! (theft risk),https://drive.google.com/uc?export=view&id=1mFSVYDKiyUwWHWCzPANQ6KXp-fJthyZf,0,TRUE,FALSE,d,d1,27,2026-08-07T14:17:53+07:00
+BUS,BUS,VV-Siemreap Sleeping bus,1550000,d1000015,Keep cash with you! (theft risk),https://drive.google.com/uc?export=view&id=1mFSVYDKiyUwWHWCzPANQ6KXp-fJthyZf,0,TRUE,FALSE,d,d1,28,2026-08-07T14:17:55+07:00
+BUS,BUS,VV-Thakhet Sleeping bus,550000,d1000016,Keep cash with you! (theft risk),https://drive.google.com/uc?export=view&id=1mFSVYDKiyUwWHWCzPANQ6KXp-fJthyZf,0,TRUE,FALSE,d,d1,28,2026-08-07T14:17:55+07:00
+BUS,BUS,VV-Udonthani,330000,d1000017,Keep cash with you! (theft risk),https://drive.google.com/uc?export=view&id=1mFSVYDKiyUwWHWCzPANQ6KXp-fJthyZf,0,TRUE,FALSE,d,d1,28,2026-08-07T14:17:55+07:00
+BUS,BUS,VV-VTE,230000,d1000018,Keep cash with you! (theft risk),https://drive.google.com/uc?export=view&id=1mFSVYDKiyUwWHWCzPANQ6KXp-fJthyZf,0,TRUE,FALSE,d,d1,29,2026-08-07T14:17:57+07:00
+BUS,BUS,VV-Vinh Sleeping bus,1000000,d1000019,Keep cash with you! (theft risk),https://drive.google.com/uc?export=view&id=1mFSVYDKiyUwWHWCzPANQ6KXp-fJthyZf,0,TRUE,FALSE,d,d1,29,2026-08-07T14:17:58+07:00
+BUS,BUS,bus to Vientiane 16:00,300000,d1000020,Keep cash with you! (theft risk),https://drive.google.com/uc?export=view&id=1mFSVYDKiyUwWHWCzPANQ6KXp-fJthyZf,0,TRUE,FALSE,d,d1,30,2026-08-07T14:17:59+07:00
+BUS,BUS,vv-Thakhet VIP BUS,450000,d1000021,Keep cash with you! (theft risk),https://drive.google.com/uc?export=view&id=1mFSVYDKiyUwWHWCzPANQ6KXp-fJthyZf,0,TRUE,FALSE,d,d1,30,2026-08-07T14:18:00+07:00
+Balloon & Paragliding,Balloon & Paragliding,Hot air balloon (safety insurance included),2300000,e1000001,1 person,https://drive.google.com/uc?export=view&id=1lO9ktugAkA3JZ5LrQ7L6s1vSQZyyeV4k,0,TRUE,FALSE,e,e1,17,2026-08-07T14:32:33+07:00
+Balloon & Paragliding,Balloon & Paragliding,Paragliding (safety insurance included),2300000,e1000002,1 person,https://drive.google.com/uc?export=view&id=1N6pIP8Hl9CLKFCQrY5q2vw9jNflqLrR4,0,TRUE,FALSE,e,e1,16,2026-08-07T14:32:33+07:00
+Buggy,Buggy,Buggy car 2 Seats 1 hour,500000,f1000001,1 buggy,https://drive.google.com/uc?export=view&id=1hdyhiNM8pMNN1KM327bSdFheHgHTb4Q0,0,TRUE,FALSE,f,f1,1,2026-08-07T14:32:33+07:00
+Buggy,Buggy,Buggy car 2 Seats 2 hours,600000,f1000002,1 buggy,https://drive.google.com/uc?export=view&id=15ydcrwijHJD19e0jB0sOPpQf_YK_XY74,0,TRUE,FALSE,f,f1,1,2026-08-07T14:32:33+07:00
+Buggy,Buggy,Buggy car 4 Seats 1 hour,700000,f1000003,1 buggy,https://drive.google.com/uc?export=view&id=1hj2YxriDO7XVIcJ_4Ssw8pRal4Zyr74x,0,TRUE,FALSE,f,f1,1,2026-08-07T14:32:33+07:00
+Buggy,Buggy,Buggy car 4 Seats 2 hours,850000,f1000004,1 buggy,https://drive.google.com/uc?export=view&id=1dvyAoY3BwS_i4HlbtuSgUSTpoCgxj-P6,0,TRUE,FALSE,f,f1,1,2026-08-07T14:32:33+07:00
+Laundry,Laundry,6-hour Rush,21000,g1000001,,https://drive.google.com/uc?export=view&id=19hn4MZO9j31zkqWIIVMBEXtlQywlUkR7,0,TRUE,FALSE,g,g1,5,2026-08-07T14:32:33+07:00
+Laundry,Laundry,Delicate Wash,38000,g1000002,,https://drive.google.com/uc?export=view&id=1S2l72QXfRbp7FZfzCv3MbXEv_cipBXxC,0,TRUE,FALSE,g,g1,11,2026-08-07T14:17:01+07:00
+Laundry,Laundry,Delicate Wash + 6-hour Rush,59000,g1000003,,https://drive.google.com/uc?export=view&id=1S2l72QXfRbp7FZfzCv3MbXEv_cipBXxC,0,TRUE,FALSE,g,g1,13,2026-08-07T14:17:05+07:00
+Laundry,Laundry,Delicate Wash + Dryer only,53000,g1000004,,https://drive.google.com/uc?export=view&id=1S2l72QXfRbp7FZfzCv3MbXEv_cipBXxC,0,TRUE,FALSE,g,g1,14,2026-08-07T14:17:08+07:00
+Laundry,Laundry,Dryer only,15000,g1000005,,https://drive.google.com/uc?export=view&id=1S2l72QXfRbp7FZfzCv3MbXEv_cipBXxC,0,TRUE,FALSE,g,g1,15,2026-08-07T14:17:09+07:00
+Laundry,Laundry,Laundry service 1kg,30000,g1000006,1kg,https://drive.google.com/uc?export=view&id=1S2l72QXfRbp7FZfzCv3MbXEv_cipBXxC,0,FALSE,FALSE,g,g1,17,2026-08-07T14:17:10+07:00
+Laundry,Laundry,Quick wash,30000,g1000007,,https://drive.google.com/uc?export=view&id=1S2l72QXfRbp7FZfzCv3MbXEv_cipBXxC,0,TRUE,FALSE,g,g1,19,2026-08-07T14:17:13+07:00
+Laundry,Laundry,Quick wash+Dryer only,45000,g1000008,,https://drive.google.com/uc?export=view&id=1S2l72QXfRbp7FZfzCv3MbXEv_cipBXxC,0,TRUE,FALSE,g,g1,8,2026-08-07T14:16:51+07:00
+Laundry,Laundry,Shoe Washing,85000,g1000009,,https://drive.google.com/uc?export=view&id=1S2l72QXfRbp7FZfzCv3MbXEv_cipBXxC,0,TRUE,FALSE,g,g1,9,2026-08-07T14:16:58+07:00
+Laundry,Laundry,Stain Removal,20000,g1000010,,https://drive.google.com/uc?export=view&id=1S2l72QXfRbp7FZfzCv3MbXEv_cipBXxC,0,TRUE,FALSE,g,g1,10,2026-08-07T14:17:00+07:00
+Shuttle & Transport,Shuttle & Transport,Scooter rental all day (24 hours),180000,h1000001,1 bike,https://drive.google.com/uc?export=view&id=1LvuHiFOE51X7bJzcZHr8sfOqL3Fsc51G,0,TRUE,FALSE,h,h1,1,2026-08-07T14:32:33+07:00
+Shuttle & Transport,Shuttle & Transport,Shuttle bus to Vientiane 09:00/10:00/12:00/14:00,230000,h1000002,1 person,https://drive.google.com/uc?export=view&id=1eQiD4x5p2xIDBvn9nKWp_BTmAKvx_Vjy,0,FALSE,FALSE,h,h1,20,2026-08-07T14:17:22+07:00
+Shuttle & Transport,Shuttle & Transport,TUTU - train station,100000,h1000003,1 person,https://drive.google.com/uc?export=view&id=1XdkVn9JUS9Suc-Hjz-hA_VKRSAOgBOgZ,0,TRUE,FALSE,h,h1,20,2026-08-07T14:32:33+07:00
+Shuttle & Transport,Shuttle & Transport,tutu car,100000,h1000004,,https://drive.google.com/uc?export=view&id=1jwXtkT1TYiw6eJoxaK6tRFSkV5h_yMy_,0,FALSE,FALSE,h,h1,21,2026-08-07T14:32:33+07:00
+Train,Train,VV - Luang Prabang,300000,i1000001,1 person,https://drive.google.com/uc?export=view&id=18Zmx_vGA_tnBUg32O6M2-hpdmxns6GvQ,0,TRUE,FALSE,i,i1,22,2026-08-07T14:32:33+07:00
+Beverages,Beverages,Pepsi / Cola / 7UP / Schweppes,15000,j1000001,,https://drive.google.com/uc?export=view&id=1Umbq-lPlG4NGtvKd9DE3jhE7qw8BwNbP,0,TRUE,FALSE,j,j1,1,2026-08-07T14:32:33+07:00
+Beverages,Beverages,Somersby,25000,j1000002,,https://drive.google.com/uc?export=view&id=1VlI49popygePrGKkE9Lx4lbvX3OJhcrF,1,TRUE,FALSE,j,j1,1,2026-08-07T14:32:33+07:00
+Beverages,Beverages,Yellow / Red Sting,20000,j1000003,,https://drive.google.com/uc?export=view&id=1g5tngh8sCQ0tlX-VKhgO9t1e_x6TkheX,2,TRUE,FALSE,j,j1,1,2026-08-07T14:32:33+07:00
+Beverages,Beverages,Soju,50000,j1000004,,https://drive.google.com/uc?export=view&id=1znzvWdtWUa_CO-WNlAyoDffd2Od6QLim,3,TRUE,FALSE,j,j1,1,2026-08-07T14:32:33+07:00
+Beverages,Beverages,Pepsi (Large Bottle),40000,j1000005,,https://drive.google.com/uc?export=view&id=1F6J3oL0wrC2JNsRzGe3789SiIkZNatjn,4,TRUE,FALSE,j,j1,1,2026-08-07T14:32:33+07:00
+Beverages,Beverages,Pepsi / 7UP (Glass Bottle),15000,j1000006,,https://drive.google.com/uc?export=view&id=1L5jgINdANXPESTd2doYKB2q5-0fYK8D7,5,TRUE,FALSE,j,j1,1,2026-08-07T14:32:33+07:00
+Beverages,Beverages,Beer Lao (small / small can),20000,j1000007,,https://drive.google.com/uc?export=view&id=1oqO4auJi5nj4jStsbEJ8kXUulJSloS9M,6,TRUE,FALSE,j,j1,1,2026-08-07T14:32:33+07:00
+Beverages,Beverages,Beer Lao Dark / White / big,30000,j1000008,,https://drive.google.com/uc?export=view&id=19vmRYvSybch77ZO0fPxlE6bqD2-WaMCt,7,TRUE,FALSE,j,j1,1,2026-08-07T14:32:33+07:00
+Beverages,Beverages,Medium bottled Water,5000,j1000009,,https://drive.google.com/uc?export=view&id=1u0wqdPOb75QUmTBcdsaixS_lgFIkmnlz,8,TRUE,FALSE,j,j1,1,2026-08-07T14:32:33+07:00
+Beverages,Beverages,Big Water,15000,j1000010,,https://drive.google.com/uc?export=view&id=1X-cDNFQ3cZfG-14hqt-RVPaU9Oyz5N1g,9,TRUE,FALSE,j,j1,1,2026-08-07T14:32:33+07:00
+Beverages,Beverages,Oishi,25000,j1000011,,https://drive.google.com/uc?export=view&id=1n1zzpV4omjrZjp9dEfq1OjsdFEengQZj,10,TRUE,FALSE,j,j1,1,2026-08-07T14:32:33+07:00
+Sichuan,Sichuan,Mapo Tofu / 麻婆豆腐,45000,k1000001,1 serve,https://drive.google.com/uc?export=view&id=1cIlZyXgp-A81maV4Pu_jUwD5NsWbRiaE,1,TRUE,FALSE,k,k1,1,2026-08-07T14:32:33+07:00
+Sichuan,Sichuan,Kung Pao Chicken / 宫保鸡丁,55000,k1000002,1 serve,https://drive.google.com/uc?export=view&id=11v99FPm5_eg_VmkEmCdWEIIP1ZRPlgdg,2,TRUE,FALSE,k,k1,1,2026-08-07T14:32:33+07:00
+Sichuan,Sichuan,Twice-Cooked Pork / 回锅肉,55000,k1000003,1 serve,https://drive.google.com/uc?export=view&id=1rjnUvThUrUcvsGDBeJL2ZkAIHboq8uqV,3,TRUE,FALSE,k,k1,1,2026-08-07T14:32:33+07:00
+Sichuan,Sichuan,Fish-Fragrant Shredded Pork / 鱼香肉丝,50000,k1000004,1 serve,https://drive.google.com/uc?export=view&id=1RnCObaJRSnSVciOh2-VdgmvKDM25yE-F,4,TRUE,FALSE,k,k1,1,2026-08-07T14:32:33+07:00
+Sichuan,Sichuan,Fish-Fragrant Eggplant / 鱼香茄子,40000,k1000005,1 serve,https://drive.google.com/uc?export=view&id=1oX-IgpehWhekdgPmFddswMSa_xO6f8m7,5,TRUE,FALSE,k,k1,1,2026-08-07T14:32:33+07:00
+Sichuan,Sichuan,Boiled Beef in Chili Oil / 水煮牛肉,75000,k1000006,1 serve,https://drive.google.com/uc?export=view&id=17aYdTLsG_echZ3PtUTChOJ0XnF7w8kaA,6,TRUE,FALSE,k,k1,1,2026-08-07T14:32:33+07:00
+Sichuan,Sichuan,Boiled Fish in Chili Oil / 水煮鱼,85000,k1000007,1 serve,https://drive.google.com/uc?export=view&id=16_LnEVK_xkvUl6g8wUCdP57tVMfrr9hM,7,TRUE,FALSE,k,k1,1,2026-08-07T14:32:33+07:00
+Sichuan,Sichuan,Chongqing Spicy Chicken / 辣子鸡,65000,k1000008,1 serve,https://drive.google.com/uc?export=view&id=10OLR7IsrId93pxxtWwc_2HIN8gKwT9qY,8,TRUE,FALSE,k,k1,1,2026-08-07T14:32:33+07:00
+Sichuan,Sichuan,Mouthwatering Chicken / 口水鸡,55000,k1000009,1 serve,https://drive.google.com/uc?export=view&id=1tF_q-oCYU5JR1bwBjK1hOpHazXyaZhUq,9,TRUE,FALSE,k,k1,1,2026-08-07T14:32:33+07:00
+Sichuan,Sichuan,Sliced Beef in Chili Sauce / 夫妻肺片,50000,k1000010,1 serve,https://drive.google.com/uc?export=view&id=1rRFWG5BqtVQuefcfvkBvL_8o7mJV7lHz,10,TRUE,FALSE,k,k1,1,2026-08-07T14:32:33+07:00
+Sichuan,Sichuan,Dan Dan Noodles / 担担面,35000,k1000011,1 bowl,https://drive.google.com/uc?export=view&id=1HnWPBFfD7_A1rzIOKNl2tO_UhOLJaMan,11,TRUE,FALSE,k,k1,1,2026-08-07T14:32:33+07:00
+Sichuan,Sichuan,Chili Oil Wontons / 红油抄手,35000,k1000012,1 bowl,https://drive.google.com/uc?export=view&id=1tNgilGBPLzv94DBJQYKSmJXM8_4J0YM4,12,TRUE,FALSE,k,k1,1,2026-08-07T14:32:33+07:00
+Sichuan,Sichuan,Hot & Sour Soup / 酸辣汤,30000,k1000013,1 bowl,https://drive.google.com/uc?export=view&id=1-bL_CiX5VljnTV4vVPHPLPq-oyyik8Kz,13,TRUE,FALSE,k,k1,1,2026-08-07T14:32:33+07:00
+Sichuan,Sichuan,Dry-Fried Green Beans / 干煸四季豆,35000,k1000014,1 serve,https://drive.google.com/uc?export=view&id=1_S2TybrYBIgaeWI0_zRuE0r4fn79NoRY,14,TRUE,FALSE,k,k1,1,2026-08-07T14:32:33+07:00
+Sichuan,Sichuan,Ants Climbing a Tree / 蚂蚁上树,40000,k1000015,1 serve,https://drive.google.com/uc?export=view&id=1cwE-_iYSMb8lIwuooHuJQeSgu1gb7j8Z,15,TRUE,FALSE,k,k1,1,2026-08-07T14:32:33+07:00
+Sichuan,Sichuan,Garlic Pork Slices / 蒜泥白肉,45000,k1000016,1 serve,https://drive.google.com/uc?export=view&id=1qYnJhqIOBwZZ0s1Pkn5FeIV7Mswz9cCe,16,TRUE,FALSE,k,k1,1,2026-08-07T14:32:33+07:00
+Sichuan,Sichuan,Pepper Pork Strips / 青椒肉丝,45000,k1000017,1 serve,https://drive.google.com/uc?export=view&id=1omL96xs_6NUXKsBb12yd8g_ZgX5DxQcL,17,TRUE,FALSE,k,k1,1,2026-08-07T14:32:33+07:00
+Sichuan,Sichuan,Steamed Ribs with Rice Flour / 粉蒸排骨,60000,k1000018,1 serve,https://drive.google.com/uc?export=view&id=1ETFIX2DMrxywrnnwU_saSr5pdzAfwtHl,18,TRUE,FALSE,k,k1,1,2026-08-07T14:32:33+07:00
+Sichuan,Sichuan,Mao Xue Wang / 毛血旺,70000,k1000019,1 serve,https://drive.google.com/uc?export=view&id=1aGbrahz1WEEc6aai1zMoo9B6IcIn7h8E,19,TRUE,FALSE,k,k1,1,2026-08-07T14:32:33+07:00
+Sichuan,Sichuan,Steamed Rice / 白米饭,10000,k1000020,1 bowl,https://drive.google.com/uc?export=view&id=13l8qZoUsxm7YYzRlNj0UwH0AZYpkhkyt,20,TRUE,FALSE,k,k1,1,2026-08-07T14:32:33+07:00

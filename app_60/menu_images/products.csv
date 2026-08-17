@@ -1,0 +1,68 @@
+code,name,group
+a1000001,Expense,General
+a1000002,Gasoline,General
+a1000003,repair&ການສ້ອມແປງ,General
+a1000004,Second hand sales&ຂາຍມືສອງ,General
+b1000001,Double Room Mountain view,Accommodation
+b1000002,Double room,Accommodation
+b1000003,Twin room,Accommodation
+c1000001,Full day tour Rock climbing,Activities
+c1000002,Full day tour service,Activities
+c1000003,Half day tour Rock climbing,Activities
+c1000004,Half day tour service,Activities
+c1000005,Kayaking,Activities
+c1000006,River Tubing,Activities
+c1000007,Zipline,Activities
+d1000001,PRIVSTE VAN VV-VTE,BUS
+d1000002,Shuttle bus to Luang Prabang,BUS
+d1000003,VV- Hanoi Sleeping bus,BUS
+d1000004,VV- Savannakhet Sleeping bus,BUS
+d1000005,VV- THAI Bridge,BUS
+d1000006,VV-4000 Islands Sleeping bus,BUS
+d1000007,VV-Bangkok,BUS
+d1000008,VV-Chiengmai,BUS
+d1000009,VV-Danang Sleeping bus,BUS
+d1000010,VV-Hue Sleeping bus,BUS
+d1000011,VV-Nongkhai,BUS
+d1000012,VV-Pakse Sleeping bus,BUS
+d1000013,VV-Pattaya,BUS
+d1000014,VV-Phanomphen Sleeping bus,BUS
+d1000015,VV-Siemreap Sleeping bus,BUS
+d1000016,VV-Thakhet Sleeping bus,BUS
+d1000017,VV-Udonthani,BUS
+d1000018,VV-VTE,BUS
+d1000019,VV-Vinh Sleeping bus,BUS
+d1000020,bus to Vientiane 16:00,BUS
+d1000021,vv-Thakhet VIP BUS,BUS
+e1000001,Hot air balloon (safety insurance included),Balloon & Paragliding
+e1000002,Paragliding (safety insurance included),Balloon & Paragliding
+f1000001,Buggy car 2 Seats 1 hour,Buggy
+f1000002,Buggy car 2 Seats 2 hours,Buggy
+f1000003,Buggy car 4 Seats 1 hour,Buggy
+f1000004,Buggy car 4 Seats 2 hours,Buggy
+g1000001,6-hour Rush,Laundry
+g1000002,Delicate Wash,Laundry
+g1000003,Delicate Wash + 6-hour Rush,Laundry
+g1000004,Delicate Wash + Dryer only,Laundry
+g1000005,Dryer only,Laundry
+g1000006,Laundry service 1kg,Laundry
+g1000007,Quick wash,Laundry
+g1000008,Quick wash+Dryer only,Laundry
+g1000009,Shoe Washing,Laundry
+g1000010,Stain Removal,Laundry
+h1000001,Scooter rental all day (24 hours),Shuttle & Transport
+h1000002,Shuttle bus to Vientiane 09:00/10:00/12:00/14:00,Shuttle & Transport
+h1000003,TUTU - train station,Shuttle & Transport
+h1000004,tutu car,Shuttle & Transport
+i1000001,VV - Luang Prabang,Train
+j1000001,Pepsi / Cola / 7UP / Schweppes,Beverages
+j1000002,Somersby,Beverages
+j1000003,Yellow / Red Sting,Beverages
+j1000004,Soju,Beverages
+j1000005,Pepsi (Large Bottle),Beverages
+j1000006,Pepsi / 7UP (Glass Bottle),Beverages
+j1000007,Beer Lao (small / small can),Beverages
+j1000008,Beer Lao Dark / White / big,Beverages
+j1000009,Medium bottled Water,Beverages
+j1000010,Big Water,Beverages
+j1000011,Oishi,Beverages

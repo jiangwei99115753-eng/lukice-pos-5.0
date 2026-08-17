@@ -1,0 +1,49 @@
+---
+description: 2.0/4.0/5.0/v1 商户 OTA 分线（禁止混夹混前缀）
+alwaysApply: true
+---
+
+# 商户 App 在线更新 — 四线隔离（必守）
+
+判定一律：`updateAvailable = remote.versionCode > currentVersionCode`（且扫到有效包）。  
+**只认 versionCode**；只改 versionName 不会触发更新。  
+**禁止**把 A 线的 APK 丢进 B 线 Drive 夹，或拿 B 线 Web App 去解释 A 线手机。
+
+| 线 | 工程 | Web App（商户 getAppUpdate） | Drive 夹 | Folder ID | 文件名前缀 | versionCode |
+|----|------|------------------------------|----------|-----------|------------|-------------|
+| **2.0** | `Desktop/lukice_pos/lukice_pos_p9` | `AKfycbxgrs97…` | `LukicePOS-Releases-2.0` | `1llIUoX1eES6-3kln1k1HTau7kXJyQUeU` | `lukice_pos-p9-2.0-*`（android/p9 同扫此前缀） | ~29xxxxxx |
+| **4.0** | `Desktop/lukice_pos_p9_4.0`（`lib/` + `apps_script/`） | `AKfycbw5h55…` | **`LukicePOS-Releases-p9-4.0`** | **`1gWAQrQ3K_WQZQ0s_2Yh0KB9DwILk5jrU`** | 手机 `lukice_pos-android-4.0-*`；P9 `lukice_pos-p9-4.0-*` | **41xxxxxx**（地板 41000000） |
+| **5.0** | **本仓库** `apps_script_5.0`（商户 `app_60/`） | `AKfycbz9ci8…` | `LukicePOS-Releases-5.0` | `1fp5apD_5WBrOrNBvlUqZC0KSsldo3g3A` | `lukice_pos-{p9\|android}-5.0-*` | **51xxxxxx**（地板 51000000） |
+| **v1 / api22** | SUNMI V1-B18；包 `com.lukice.pos.v4.api22` | **5.0 Web App** `AKfycbz9ci8…` | **同** `LukicePOS-Releases-5.0`（推荐） | `1fp5apD…` | **`lukice_pos-api22-5.0-*`** | **v1xxxxxx**（与 51 分轨；数字地板 61000000；作废 52） |
+
+## v1 OTA（必须有；「仅 adb」旧说作废）
+
+**坑：** 只按 ABI 时 V1（v7a）会报 `platform=p9`，扫到普通 P9 包，**包名不同**，升不了。
+
+**推荐方案 A（点头后再改代码）：**
+
+1. GAS：`resolveUpdateChannel_` 增加 `api22`/`v1` → 前缀 `lukice_pos-api22-5.0`，仍扫 5.0 夹  
+2. 客户端：包名 `com.lukice.pos.v4.api22` 时 `updatePlatformName()` → **`api22`**（不要当 p9）  
+3. 发版：`lukice_pos-api22-5.0-{code}.apk`，code 轨 **v1xxxxxx**（数字地板 **61000000**），上传 5.0 夹  
+4. `setup_v1_device.sh` 仅首次/救砖  
+
+**方案 B：** 独立夹 `LukicePOS-Releases-api22`（要物理隔离时再用）。
+
+**禁止：** api22 进 4.0 夹；V1 升 `*-p9-5.0-*` / `*-android-5.0-*`。
+
+## 硬规则
+
+1. 「检查更新 / 已是最新」→ 先认机上版本轨再查对应夹；禁止默认当 5.0（v1：5.0 Web App + **platform=api22**）。
+2. 4.0 手机只扫 **`lukice_pos-android-4.0-*`**。
+3. 5.0 GAS **拒绝** 4.0 夹 ID `1gWAQrQ3…`；管理端 `.env` `UPDATE_DRIVE_*` 不参与商户 OTA 判定。
+4. 4.0 `android` 通道无 AdminConfig FILE_ID 回退；夹里没有更高 code → 「已是最新」。
+5. 锚点（2026-08-16）：4.0 夹已有 **41004015**；机上 **41004014** 应能升。
+
+## 发版口令
+
+- 2.0：打包 → 用户/clasp → `1llIUoX…`
+- 4.0 手机：`build_android_release.sh` → clasp/`drive.file` → `1gWAQrQ3…`（SA 不能写；禁 import50）
+- 5.0：`release_android_50.sh` → GCS + `import50Releases` → `1fp5apD…`
+- v1：api22 APK → 5.0 夹 + 前缀 api22；客户端 `platform=api22`
+
+上传鉴权：`ota-upload-paths.mdc`。今日踩坑：`lessons-2026-08-16.mdc`。

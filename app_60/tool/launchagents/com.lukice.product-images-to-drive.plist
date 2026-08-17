@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.lukice.product-images-to-drive</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/Users/jiang/bin/product_images_to_drive.sh</string>
+  </array>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>StandardOutPath</key>
+  <string>/Users/jiang/Library/Logs/product_images_to_drive.out.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/jiang/Library/Logs/product_images_to_drive.err.log</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:/Library/Frameworks/Python.framework/Versions/3.12/bin</string>
+    <key>HOME</key>
+    <string>/Users/jiang</string>
+    <key>PRODUCT_IMAGES_INTERVAL_SEC</key>
+    <string>15</string>
+    <key>PRODUCT_IMAGES_DIR</key>
+    <string>/Users/jiang/Desktop/產品圖片</string>
+    <key>PRODUCT_IMAGE_FOLDER_ID</key>
+    <string>1hO2Q1yI5hUUXlTZdY-TZvcIB7aZzDEVO</string>
+    <key>COMPRESS_SCRIPT</key>
+    <string>/Users/jiang/bin/compress_drive_images.sh</string>
+    <key>UPLOAD_SCRIPT</key>
+    <string>/Users/jiang/bin/upload_product_images_to_drive.py</string>
+  </dict>
+</dict>
+</plist>

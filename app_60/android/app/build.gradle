@@ -1,0 +1,55 @@
+plugins {
+    id "com.android.application"
+    // Use the version from settings.gradle (2.2.0). Do not use legacy "kotlin-android"
+    // alone — release builds were still compiling as Kotlin 1.8 and failing metadata checks.
+    id "org.jetbrains.kotlin.android"
+    id "dev.flutter.flutter-gradle-plugin"
+}
+
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
+
+android {
+    namespace = "com.lukice.pos.v4"
+    compileSdk = 36
+    ndkVersion = "27.0.12077973"
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = "17"
+        // Some classpath entries still arrive with Kotlin 2.2 metadata while an
+        // older compiler participates; skip the hard failure so release can link.
+        freeCompilerArgs += ["-Xskip-metadata-version-check"]
+    }
+
+    defaultConfig {
+        applicationId = "com.lukice.pos.v4"
+        minSdk = 23
+        targetSdk = flutter.targetSdkVersion
+        versionCode = flutter.versionCode
+        versionName = flutter.versionName
+    }
+
+    buildTypes {
+        release {
+            // Same keystore as debug so USB install and Drive OTA stay interchangeable.
+            signingConfig = signingConfigs.debug
+        }
+    }
+}
+
+tasks.withType(KotlinCompile).configureEach {
+    kotlinOptions {
+        jvmTarget = "17"
+        if (!freeCompilerArgs.contains("-Xskip-metadata-version-check")) {
+            freeCompilerArgs += ["-Xskip-metadata-version-check"]
+        }
+    }
+}
+
+flutter {
+    source = "../.."
+}

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Lukice POS 5.0
+Comment=Lukice POS 5.0 (separate from 4.0)
+Exec=/home/sucre/run_lukice_pos_5.sh
+Icon=/home/sucre/lukice_pos_5/assets/brand/app_icon.png
+Terminal=false
+Categories=Office;
+StartupNotify=true
+StartupWMClass=com.lukice.pos.v4

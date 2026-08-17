@@ -1,0 +1,5 @@
+7	SecCpu: [com.common.sdk.seccpu.ISecCpuService]
+11	ThermalPrinter: [com.common.sdk.thermalprinter.IThermalPrinterService]
+219	print: [android.print.IPrintManager]
+269	telpofont: [com.common.sdk.thermalprinter.IFontService]
+275	thermalservice: [android.os.IThermalService]

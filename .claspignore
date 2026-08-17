@@ -1,0 +1,24 @@
+# Ignore non-script / duplicate manifests when pushing.
+menu_seed/
+dist/
+*.md
+.git/
+.gitignore
+.claspignore
+*.example
+**/node_modules/**
+node_modules/**
+財務報表/appsscript.json
+財務報表/_section_tmp.gs
+**/_archive/
+**/*_tmp.gs
+menu_seed/**
+menu_seed/_archive/**
+*.gs.bak
+# 5.0 server + admin app live in this repo; never clasp-push them.
+**/server/**
+**/admin_app/**
+**/docs/**
+AGENTS.md
+.env
+secrets/

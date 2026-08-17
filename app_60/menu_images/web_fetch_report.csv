@@ -1,0 +1,67 @@
+code,query,status,share_key
+a1000001,cash money,no_result,q_f427ea382a12
+a1000002,gasoline pump,no_result,q_0032870b20a9
+a1000003,motorcycle repair,no_result,q_86c9f5b84c2d
+b1000001,vang vieng hotel mountain view,no_result,room_vang_vieng_mountain
+b1000002,vang vieng hotel double room,no_result,room_vang_vieng_double
+b1000003,vang vieng hotel twin room,no_result,room_vang_vieng_twin
+c1000001,vang vieng Half day tour Rock climbing,no_result,rock_climbing_vang_vieng
+c1000003,vang vieng Half day tour Rock climbing,no_result,rock_climbing_vang_vieng
+c1000002,vang vieng Half day tour service,no_result,tour_vang_vieng
+c1000004,vang vieng Half day tour service,no_result,tour_vang_vieng
+c1000005,vang vieng kayaking,no_result,q_25224a3b2961
+c1000006,vang vieng river tubing,no_result,q_3f6c8f6e2cf7
+c1000007,vang vieng zipline,no_result,q_a71916b687c3
+d1000001,vang vieng private van,no_result,q_2b6678779422
+d1000018,vang vieng private van,no_result,q_2b6678779422
+d1000002,vang vieng luang prabang train,no_result,q_12c742fe7ca5
+i1000001,vang vieng luang prabang train,no_result,q_12c742fe7ca5
+d1000003,vang vieng vv-Thakhet VIP BUS,no_result,sleeping_bus_laos
+d1000004,vang vieng vv-Thakhet VIP BUS,no_result,sleeping_bus_laos
+d1000006,vang vieng vv-Thakhet VIP BUS,no_result,sleeping_bus_laos
+d1000009,vang vieng vv-Thakhet VIP BUS,no_result,sleeping_bus_laos
+d1000010,vang vieng vv-Thakhet VIP BUS,no_result,sleeping_bus_laos
+d1000012,vang vieng vv-Thakhet VIP BUS,no_result,sleeping_bus_laos
+d1000014,vang vieng vv-Thakhet VIP BUS,no_result,sleeping_bus_laos
+d1000015,vang vieng vv-Thakhet VIP BUS,no_result,sleeping_bus_laos
+d1000016,vang vieng vv-Thakhet VIP BUS,no_result,sleeping_bus_laos
+d1000019,vang vieng vv-Thakhet VIP BUS,no_result,sleeping_bus_laos
+d1000021,vang vieng vv-Thakhet VIP BUS,no_result,sleeping_bus_laos
+d1000005,nong khai friendship bridge,no_result,q_2dd2a5dcfe61
+d1000007,laos thailand bus,no_result,q_8ac8350aa56b
+d1000008,vang vieng VV-Chiengmai,no_result,q_08ed32f58266
+d1000011,vang vieng VV-Nongkhai,no_result,q_80687b59b6cc
+d1000013,vang vieng VV-Pattaya,no_result,q_24ccf693614a
+d1000017,vang vieng VV-Udonthani,no_result,q_6002d7cfb1c8
+d1000020,vang vieng bus vientiane,no_result,q_7c8385d31614
+h1000002,vang vieng bus vientiane,no_result,q_7c8385d31614
+e1000001,vang vieng hot air balloon,no_result,q_ed1ca4aa7368
+e1000002,vang vieng paragliding,no_result,q_bd3a35cd3d9a
+f1000001,vang vieng buggy,no_result,buggy_vang_vieng
+f1000002,vang vieng buggy,no_result,buggy_vang_vieng
+f1000003,vang vieng buggy,no_result,buggy_vang_vieng
+f1000004,vang vieng buggy,no_result,buggy_vang_vieng
+g1000001,laundry clothes,no_result,laundry_vang_vieng
+g1000002,laundry clothes,no_result,laundry_vang_vieng
+g1000003,laundry clothes,no_result,laundry_vang_vieng
+g1000004,laundry clothes,no_result,laundry_vang_vieng
+g1000005,laundry clothes,no_result,laundry_vang_vieng
+g1000006,laundry clothes,no_result,laundry_vang_vieng
+g1000007,laundry clothes,no_result,laundry_vang_vieng
+g1000008,laundry clothes,no_result,laundry_vang_vieng
+g1000009,laundry clothes,no_result,laundry_vang_vieng
+g1000010,laundry clothes,no_result,laundry_vang_vieng
+h1000001,vang vieng scooter,no_result,q_78919a641d3a
+h1000003,vang vieng tuk tuk,no_result,q_3c3bdc430fb4
+h1000004,vang vieng tuk tuk,no_result,q_3c3bdc430fb4
+j1000001,Pepsi cola cans,no_result,pepsi_cola_cans
+j1000002,Somersby cider,no_result,q_f200db87f179
+j1000003,Sting energy drink,no_result,q_56cc7ee91515
+j1000004,soju bottle,no_result,q_c9bce8ca544d
+j1000005,Pepsi bottle,no_result,pepsi_large_bottle
+j1000006,Pepsi glass bottle,no_result,pepsi_glass_bottle
+j1000007,Beer Lao can,no_result,beer_lao_can
+j1000008,Beer Lao bottle,no_result,beer_lao_big
+j1000009,bottled water,no_result,bottled_water
+j1000010,bottled water,no_result,bottled_water_big
+j1000011,Oishi green tea,no_result,q_4ea88c56e213
