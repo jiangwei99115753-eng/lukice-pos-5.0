@@ -1,0 +1,20 @@
+---
+description: 4.0 安卓以后只打 arm64（禁止 P9/v7a）
+alwaysApply: true
+---
+
+# 4.0 安卓 — 只打 64 位
+
+**2026-08-18 定稿：** 4.0 商户安卓 **只打 arm64 / v8a**。  
+禁止再打 P9 `armeabi-v7a`、禁止 `lukice_pos-p9-4.0-*` 新包。
+
+| 项 | 必须 |
+|----|------|
+| 入口 | `04_merchant_4.0_and_5.0/pack_upload/` → `bash pack.sh` |
+| ABI | **android-arm64** |
+| 前缀 | **`lukice_pos-android-4.0-*`** |
+| OTA platform | **`android`** |
+| Drive | 仍是 `1gWAQrQ3…`（夹名可带 p9，不管） |
+
+禁止：`bash pack.sh p9`、`merchant/tool/build_p9.sh`、胖包、把 4.0 打成 `*-5.0-*`。  
+2.0 仍只打 P9/v7a；5.0 仍是 P9 + 手机两份。不要把这条套到别的线。

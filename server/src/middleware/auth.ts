@@ -53,12 +53,20 @@ export function requireSuper() {
 
 /** Super always passes; others need the named module permission. */
 export function requirePermission(permission: string) {
+  return requireAnyPermission(permission);
+}
+
+/** Super always passes; others need at least one of the named permissions. */
+export function requireAnyPermission(...permissions: string[]) {
   return async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
     try {
       const identity = await verifySession(extractToken(req));
       if (!identity) throw HttpError.unauthorized('Invalid or expired session');
-      if (!identity.isSuper && !identity.permissions.includes(permission)) {
-        throw HttpError.forbidden(`Missing permission: ${permission}`);
+      if (
+        !identity.isSuper &&
+        !permissions.some((permission) => identity.permissions.includes(permission))
+      ) {
+        throw HttpError.forbidden(`Missing permission: ${permissions.join(' or ')}`);
       }
       req.admin = identity;
       next();

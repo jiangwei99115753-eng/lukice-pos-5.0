@@ -19,17 +19,18 @@ import {
   WA_CATEGORY_LABELS,
   waKindCategory,
 } from '../wa/shopGate';
-import { handleWaInboundApprove, inboundSecretMatches, isWaInboundConfigured } from '../wa/inboundApprove';
+import { handleWaInbound } from '../wa/inboundDispatch';
+import { inboundSecretMatches, isWaInboundConfigured } from '../wa/inboundApprove';
 
 export const waRouter = Router();
 
-/** Bridge-only: QR screenshot → auto approveDevice. Admin 手动批准页不变。 */
+/** Bridge-only: QR 批准 或 `开户&店名&电话&类型` 开商户。 */
 waRouter.post('/wa/inbound', express.json({ limit: '16mb' }), async (req, res, next) => {
   try {
     if (!isWaInboundConfigured()) throw HttpError.forbidden('WA inbound disabled');
     const secret = String(req.get('X-Wa-Inbound-Secret') || req.get('X-Bridge-Token') || '').trim();
     if (!inboundSecretMatches(secret)) throw HttpError.unauthorized();
-    const result = await handleWaInboundApprove({
+    const result = await handleWaInbound({
       from: String(req.body?.from || ''),
       fromPhone: String(req.body?.fromPhone || req.body?.from || ''),
       fromMe: req.body?.fromMe === true,
@@ -263,11 +264,33 @@ waRouter.get('/wa/targets', requirePermission('whatsapp'), async (_req, res, nex
   }
 });
 
+async function resolveShopForWaTarget(shopKey: string): Promise<{
+  shopKey: string;
+  displayName: string;
+  phone: string;
+}> {
+  const key = shopKey.trim();
+  const found = await getPool().query<{ id: string; display_name: string | null; phone: string | null }>(
+    `SELECT id, display_name, phone FROM users
+     WHERE COALESCE(pos_line, '5.0') = $2
+       AND (id = $1 OR phone = $1)
+     ORDER BY CASE WHEN id = $1 THEN 0 ELSE 1 END
+     LIMIT 1`,
+    [key, config.sheets.writeLine],
+  );
+  const row = found.rows[0];
+  return {
+    shopKey: row?.id || key,
+    displayName: String(row?.display_name || '').trim(),
+    phone: String(row?.phone || '').trim(),
+  };
+}
+
 waRouter.patch('/wa/targets/:shopKey', requireAnyPermission('whatsapp', 'merchants'), async (req, res, next) => {
   try {
     if (!req.admin) throw HttpError.unauthorized();
-    const shopKey = String(req.params.shopKey || '').trim();
-    if (!shopKey) throw HttpError.badRequest('shopKey required');
+    const rawKey = String(req.params.shopKey || '').trim();
+    if (!rawKey) throw HttpError.badRequest('shopKey required');
     const parsed = z
       .object({
         sendExpiry: z.boolean().optional(),
@@ -287,26 +310,44 @@ waRouter.patch('/wa/targets/:shopKey', requireAnyPermission('whatsapp', 'merchan
     if ((p.sendDaily !== undefined || p.sendMonthly !== undefined) && !req.admin.isSuper) {
       throw HttpError.forbidden('only super can toggle daily/monthly WhatsApp');
     }
+    const resolved = await resolveShopForWaTarget(rawKey);
+    const shopKey = resolved.shopKey;
     const machineNo = p.machineNo == null ? undefined : String(p.machineNo).trim();
+    const whatsappTo = String(p.whatsappTo ?? '').trim() || resolved.phone;
+    const displayName = String(p.displayName ?? '').trim() || resolved.displayName;
     const updated = await getPool().query(
-      `UPDATE wa_targets SET
-         send_expiry = COALESCE($2, send_expiry),
-         send_recharge = COALESCE($3, send_recharge),
-         send_security = COALESCE($4, send_security),
-         send_onboard = COALESCE($5, send_onboard),
-         send_daily = COALESCE($6, send_daily),
-         send_monthly = COALESCE($7, send_monthly),
-         whatsapp_to = COALESCE(NULLIF($8, ''), whatsapp_to),
-         display_name = COALESCE(NULLIF($9, ''), display_name),
-         report_scope = COALESCE($10, report_scope),
-         machine_no = COALESCE($11, machine_no),
-         enabled = (
-           COALESCE($2, send_expiry) OR COALESCE($3, send_recharge) OR COALESCE($4, send_security)
-           OR COALESCE($5, send_onboard) OR COALESCE($6, send_daily) OR COALESCE($7, send_monthly)
+      `INSERT INTO wa_targets (
+         shop_key, display_name, whatsapp_to, enabled,
+         send_expiry, send_recharge, send_security, send_onboard, send_daily, send_monthly,
+         report_scope, machine_no, synced_at, pos_line
+       ) VALUES (
+         $1, COALESCE(NULLIF($9, ''), $1), COALESCE(NULLIF($8, ''), $1),
+         (
+           COALESCE($2, false) OR COALESCE($3, false) OR COALESCE($4, false)
+           OR COALESCE($5, false) OR COALESCE($6, false) OR COALESCE($7, false)
          ),
-         synced_at = now()
-       WHERE shop_key = $1
-       RETURNING shop_key, send_expiry, send_recharge, send_security, send_onboard, send_daily, send_monthly, enabled`,
+         COALESCE($2, false), COALESCE($3, false), COALESCE($4, false),
+         COALESCE($5, false), COALESCE($6, false), COALESCE($7, false),
+         COALESCE($10, ''), COALESCE($11, ''), now(), $12
+       )
+       ON CONFLICT (shop_key) DO UPDATE SET
+         send_expiry = COALESCE($2, wa_targets.send_expiry),
+         send_recharge = COALESCE($3, wa_targets.send_recharge),
+         send_security = COALESCE($4, wa_targets.send_security),
+         send_onboard = COALESCE($5, wa_targets.send_onboard),
+         send_daily = COALESCE($6, wa_targets.send_daily),
+         send_monthly = COALESCE($7, wa_targets.send_monthly),
+         whatsapp_to = COALESCE(NULLIF($8, ''), wa_targets.whatsapp_to),
+         display_name = COALESCE(NULLIF($9, ''), wa_targets.display_name),
+         report_scope = COALESCE($10, wa_targets.report_scope),
+         machine_no = COALESCE($11, wa_targets.machine_no),
+         enabled = (
+           COALESCE($2, wa_targets.send_expiry) OR COALESCE($3, wa_targets.send_recharge) OR COALESCE($4, wa_targets.send_security)
+           OR COALESCE($5, wa_targets.send_onboard) OR COALESCE($6, wa_targets.send_daily) OR COALESCE($7, wa_targets.send_monthly)
+         ),
+         synced_at = now(),
+         pos_line = COALESCE(wa_targets.pos_line, $12)
+       RETURNING shop_key, send_expiry, send_recharge, send_security, send_onboard, send_daily, send_monthly, enabled, whatsapp_to`,
       [
         shopKey,
         p.sendExpiry ?? null,
@@ -315,13 +356,13 @@ waRouter.patch('/wa/targets/:shopKey', requireAnyPermission('whatsapp', 'merchan
         p.sendOnboard ?? null,
         p.sendDaily ?? null,
         p.sendMonthly ?? null,
-        p.whatsappTo ?? '',
-        p.displayName ?? '',
+        whatsappTo,
+        displayName,
         p.reportScope ?? null,
         machineNo === undefined ? null : machineNo,
+        config.sheets.writeLine,
       ],
     );
-    if (!updated.rows[0]) throw HttpError.notFound('wa target not found');
     await auditFromRequest(req, 'wa.target.update', shopKey, p);
     res.json({ ok: true, target: updated.rows[0] });
   } catch (err) {

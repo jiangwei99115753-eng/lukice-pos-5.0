@@ -21,7 +21,7 @@ export const OPERATOR_PERMISSIONS = [
 
 export type OperatorPermission = (typeof OPERATOR_PERMISSIONS)[number];
 
-export const DEFAULT_ADMIN_PERMISSIONS: OperatorPermission[] = [...OPERATOR_PERMISSIONS];
+export const DEFAULT_ADMIN_PERMISSIONS: OperatorPermission[] = ['merchants', 'devices'];
 
 export interface AdminOperatorRow {
   id: string;
@@ -107,13 +107,33 @@ export async function findOperatorByPhone(phone: string): Promise<AdminOperatorR
   return res.rows[0] ?? null;
 }
 
+const loginFails = new Map<string, { n: number; until: number }>();
+
 export async function authenticateOperator(phone: string, password: string): Promise<AdminOperatorRow> {
+  const key = normalizePhone(phone);
+  const lock = loginFails.get(key);
+  if (lock && lock.until > Date.now()) {
+    throw HttpError.tooMany('Too many login attempts, try later');
+  }
   const row = await findOperatorByPhone(phone);
-  if (!row) throw HttpError.unauthorized('Invalid credentials');
+  if (!row) {
+    bumpLoginFail_(key);
+    throw HttpError.unauthorized('Invalid credentials');
+  }
   if (row.status !== 'active') throw HttpError.forbidden('Account suspended');
   const ok = await verifyPassword(password, row.password_hash);
-  if (!ok) throw HttpError.unauthorized('Invalid credentials');
+  if (!ok) {
+    bumpLoginFail_(key);
+    throw HttpError.unauthorized('Invalid credentials');
+  }
+  loginFails.delete(key);
   return row;
+}
+
+function bumpLoginFail_(key: string): void {
+  const prev = loginFails.get(key) || { n: 0, until: 0 };
+  const n = prev.n + 1;
+  loginFails.set(key, { n, until: n >= 8 ? Date.now() + 15 * 60 * 1000 : 0 });
 }
 
 export async function listOperators(): Promise<PublicOperator[]> {
@@ -160,6 +180,7 @@ export async function updateOperator(
     displayName?: string;
     permissions?: string[];
     password?: string;
+    oldPassword?: string;
   },
   actorId: string,
 ): Promise<PublicOperator> {
@@ -181,6 +202,11 @@ export async function updateOperator(
   if (patch.password !== undefined) {
     if (!patch.password || patch.password.length < 6) {
       throw HttpError.badRequest('password must be at least 6 characters');
+    }
+    if (actorId === id) {
+      if (!patch.oldPassword) throw HttpError.badRequest('oldPassword required');
+      const ok = await verifyPassword(patch.oldPassword, row.password_hash);
+      if (!ok) throw HttpError.unauthorized('old password incorrect');
     }
     passwordHash = await hashPassword(patch.password);
   }

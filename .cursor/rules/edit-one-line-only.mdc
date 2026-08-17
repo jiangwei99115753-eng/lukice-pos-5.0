@@ -1,0 +1,35 @@
+---
+description: 用户注明哪条线就只改那条线的代码，禁止混改
+alwaysApply: true
+---
+
+# 改线隔离（硬规则）
+
+用户说 **2.0 / 4.0 / 5.0 / v1 / 6.0**（或给出 versionCode / 界面品牌）时：
+
+**只改该线目录里的文件。禁止改另一线。禁止「顺便一起改」。**
+
+没说是哪条线 → **先问**，禁止默认当 5.0。
+
+| 用户说 | 只许动 |
+|--------|--------|
+| **2.0** | `LukicePOS/02_merchant_2.0/`（商户 `lukice_pos_p9/`） |
+| **4.0** | `LukicePOS/04_merchant_4.0_and_5.0/` 的 **`lib/`、`apps_script/`、`pack_upload/`**（根目录 4.0） |
+| **5.0** | `…/apps_script_5.0/`（`merchant/`、`gas/`、`server/`、`admin/`、`pack_upload/`） |
+| **v1** | 同 5.0 `merchant` + `pack_upload/release_api22_50.sh`（前缀 api22） |
+| **6.0** | 仅 `apps_script_5.0/wip_6.0/`；**禁止**打进 5.0 发版 |
+
+## 禁止
+
+- 改 4.0 时去动 `apps_script_5.0/`（含 `merchant/`、`gas/`、5.0 `pack_upload`）
+- 改 5.0 时去动 4.0 根 `lib/` / `apps_script/` / 4.0 `pack_upload/`
+- 改 2.0 时去动 4.0/5.0；反之亦然
+- 用 A 线源码打 B 线包、混 Drive / Web App
+- 用户只说 4.0 日报/拼文，去改 5.0 `waReportText.ts`
+
+## 例外（必须用户亲口）
+
+- 「两线都改」「5.0 一并上」「共用桥」等 **写明了多线** 才可跨目录。
+- 管理端 / Server 在 `apps_script_5.0/`：用户说「管理端」才改，不要当成 4.0 商户。
+
+路径总表：`product-lines-map.mdc`。打包：`pack-all-lines.mdc`。

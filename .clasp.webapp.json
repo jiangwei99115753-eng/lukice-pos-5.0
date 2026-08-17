@@ -1,6 +1,6 @@
 {
   "scriptId": "1J5Qm36aLvlL4f-knf6WEmvllf8UImY3TYBnxXwBH_PPLk90k4B_L4ODC",
-  "rootDir": ".",
+  "rootDir": "gas",
   "scriptExtensions": [".gs", ".js"],
   "htmlExtensions": [".html"],
   "jsonExtensions": [".json"],

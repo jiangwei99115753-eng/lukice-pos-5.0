@@ -1,51 +1,50 @@
 ---
-description: 全线安卓打包 Kotlin 版本记忆（2.0/4.0/5.0/管理端）
+description: 全线安卓 Kotlin 分档与 2.0 打包报错实锤（禁止再试同一套）
 alwaysApply: true
 ---
 
-# Android Kotlin — 全线版本记忆（反复踩坑，禁止再忘）
+# Android Kotlin — 分档 + 打包报错记忆
 
-## 症状（一律同一句）
+打包入口不在本文件：2.0 / 4.0 / 5.0 各走自己的 `pack_upload/`（`pack-all-lines.mdc`）。
+
+## 症状（商户 2.2 线）
 
 ```
 Module was compiled with an incompatible version of Kotlin.
 The binary version of its metadata is 2.2.0, expected version is 1.8.0.
 ```
 
-常见文件：`device_info_plus` / `network_info_plus` / `package_info_plus` / `shared_preferences_android` / `unified_esc_pos_printer` / `kotlin-stdlib-2.2.0.jar`。
+常见：`device_info_plus` / `network_info_plus` / `package_info_plus` / `shared_preferences_android` / `unified_esc_pos_printer` / `kotlin-stdlib-2.2.0.jar`。
 
-**含义：** 工程或依赖已是 **stdlib/metadata 2.2**，但某个插件仍用 **KGP 1.7/1.8** 在编译 → 必挂。  
-**禁止**把工程 Kotlin 降回 1.8「试试」；正确做法是 **全线对齐 2.2.0 + 每次打包前 pin 插件**。
+**含义：** 已有 **2.2 metadata**，某个模块仍用 **KGP 1.8** 在编。  
+**禁止**把 **2.0 / 4.0 / 5.0 商户** 降回 1.8。
 
-## 各产品线现状（2026-08-16 核对）
+## 谁用哪档（2026-08-18）
 
-| 线 | Flutter 工程根 | 工程锚点 Kotlin | 打包入口 | pin 方式 |
-|----|----------------|-----------------|----------|----------|
-| **2.0** 商户 | `Desktop/lukice_pos/lukice_pos_p9` | **2.2.0**（settings+build.gradle 已 force） | `tool/build_p9.sh` | 脚本内嵌 python pin → **2.2.0** |
-| **4.0** 商户手机 | `Desktop/lukice_pos_p9_4.0` | **2.2.0** | `tool/build_android_release.sh` | 调用 `apps_script_5.0/server/scripts/pin_kotlin_22.py` |
-| **4.0** 商户 P9 | 同上 | **2.2.0** | `tool/build_p9.sh` | `release_env_40.sh` → `pin_kotlin_22.py` |
-| **5.0** 商户 | 同上 `lukice_pos_p9_4.0`（或 `app_60` 镜像） | **2.2.0** | `TARGET=p9\|phone bash apps_script_5.0/server/scripts/release_android_50.sh` | 脚本已调 `pin_kotlin_22.py` |
-| **5.0** `app_60` 镜像 | `apps_script_5.0/app_60` | **2.2.0** | `tool/build_android_release.sh` / `build_p9.sh` | **必须**同样 pin（与 4.0 同症） |
-| **管理端** | `lukice_pos_p9_4.0/admin_app` 与 `apps_script_5.0/admin_app` | 目前仍 **1.8.22** | `release_admin_android_50.sh`（若缺则 `flutter build apk`） | 若出现上述症状 → **先把 settings 升到 2.2.0（对齐商户）再 pin**；禁止只 pin 不升、或只升不 pin |
-| **v1 / api22** | 旁路 adb 包 | 随所用工程 | `setup_v1_device.sh` 等 | 若走同一 Flutter 树打 APK，**同样 2.2.0 + pin** |
+| Kotlin | 谁 | 打包时 |
+|--------|----|--------|
+| **2.2.0** | **2.0 / 4.0 / 5.0 商户 / v1（api22 走 `merchant/`，脚本会 pin）** | 每次 `flutter build apk` **前 pin 2.2.0** |
+| **1.8.22** | **管理端** `apps_script_5.0/admin` | **不要**跑 `pin_kotlin_22.py` |
 
-## 硬规则
+`pin_kotlin_22.py` **只给 2.2 线**（含 5.0 商户与 api22）。管理端禁止 pin。
 
-1. **任何**商户安卓 release（2.0 / 4.0 / 5.0 / app_60）在 `flutter build apk` **之前**：
-   ```bash
-   cd <上表工程根>
-   python3 server/scripts/pin_kotlin_22.py
-   ```
-   （4.0 monorepo 根：`apps_script_5.0/server/scripts/pin_kotlin_22.py`。）  
-   或使用 `release_env_40.sh` / `release_android_50.sh` 等已内嵌 pin 的脚本。
-2. **禁止**「先编着看」跳过 pin——已无数次浪费数十分钟。
-3. 工程侧 `force 2.2.0` + `-Xskip-metadata-version-check` **不够**；pub-cache 里插件自己的 `android/build.gradle` 仍写 1.7/1.8，必须被 pin 改掉。
-4. pin 后仍挂：删该工程 `build/<出事插件名>` 再打；**不要**降 Kotlin。
-5. `pin_kotlin_22.py` 若缺失：从历史恢复；**禁止**无脚本硬编。
-6. **管理端**与商户不同步：管理端还停在 1.8.22 时不要盲目当已 2.2；一旦插件拉进 2.2 metadata，按商户方案整线升到 2.2.0 + pin。
+## 2.2 商户线：打包前
 
-## 版本锚点（商户）
+1. 入口：`pin_kotlin_22.py` 或已内嵌 pin 的 `build_p9.sh` / `release_android_50.sh` / `build_android_release.sh`。禁止跳过 pin。
+2. 工程 `force 2.2.0` + `-Xskip-metadata-version-check` **不够**；pub-cache 插件 `android/build.gradle` 仍可能写 1.7/1.8。
+3. **未写 `kotlin_version` 的插件** pin 改不到，会落到 **KGP 1.8**：`path_provider_android` / `permission_handler_android` / `sqflite_android` / `flutter_secure_storage` / `usb_serial` / `libserialport_plus`。
+4. 脚本：4.0 用 `../pack_upload/pin_kotlin_22.py`；5.0 用 `apps_script_5.0/pack_upload/pin_kotlin_22.py`。`updated: 0` **不是**已修好。
 
-- 目标：`org.jetbrains.kotlin*:2.2.0`
-- 唯一共享脚本：`apps_script_5.0/server/scripts/pin_kotlin_22.py`
-- 错误关键词（检索记忆用）：`expected version is 1.8.0` + `2.2.0`
+## 2026-08-18 2.0 实锤（禁止再走这套）
+
+工程：`LukicePOS/02_merchant_2.0/lukice_pos_p9`（`tool/build_p9.sh`）。  
+Dart 能过；Gradle 一碰 plus 插件就挂。同一句 Kotlin。
+
+已试且 **无效**（transforms hash 不变，`device_info_plus` = `552d26205762a2deb6838ecbcb7b20f2`）：
+
+- pin（`updated: 0`）
+- 删 `build/<出事插件>`
+- `flutter clean` 再 pin 再打
+
+**第一次出现这句报错 → 立刻停、立刻告诉用户、等指示。**  
+禁止再 pin / clean / 删 build / 再打一遍。不要降 Kotlin。未点头不要上传。

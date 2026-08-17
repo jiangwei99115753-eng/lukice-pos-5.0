@@ -5,6 +5,8 @@ alwaysApply: true
 
 # 产品线代码归属 — 必守
 
+**用户注明哪条线，就只改那条线目录。禁止混改、禁止顺便改另一线。** 见 `edit-one-line-only.mdc`。
+
 用户报 **「X.0 有问题」** 或给出 **versionCode / 界面品牌** 时，**只改下表对应路径**。  
 禁止默认 5.0；禁止用 A 线源码编译 B 线包；禁止混 Drive 夹 / Web App。
 
@@ -21,38 +23,38 @@ alwaysApply: true
 
 | 线 | 商户 Flutter | 商户 GAS | 管理端 | Server | 打包 |
 |----|--------------|----------|--------|--------|------|
-| **2.0** | `Desktop/lukice_pos/lukice_pos_p9/` | 同目录 `apps_script/` | — | — | `tool/build_p9.sh` |
-| **4.0** | `Desktop/lukice_pos_p9_4.0/lib/` | `lukice_pos_p9_4.0/apps_script/` | **`apps_script_5.0/admin_app/`** | **`apps_script_5.0/server/`** | `tool/build_p9.sh` / `build_android_release.sh` |
-| **5.0** | **`apps_script_5.0/app_60/`** | **`apps_script_5.0/*.gs`** | **`apps_script_5.0/admin_app/`** | **`apps_script_5.0/server/`** | `server/scripts/release_*_50.sh` |
-| **v1** | 同 5.0 `app_60/` | 同 5.0 GAS | — | — | `app_60/tool/build_api22_apk.sh` |
-| **6.0 预研** | `wip_6.0/merchant/`（booking/shell）；`app_user_entity.canSupplier` 仍留 5.0 树 | **尚无** | 未定 | 未定 | **禁止打进 5.0 发版** |
+| **2.0** | `LukicePOS/02_merchant_2.0/lukice_pos_p9/` | `02_merchant_2.0/gas/` | — | — | `02_merchant_2.0/pack_upload/` |
+| **4.0** | `Desktop/lukice_pos_p9_4.0/merchant/` | `lukice_pos_p9_4.0/gas/` | **`apps_script_5.0/admin/`** | **`apps_script_5.0/server/`** | `04_merchant_4.0_and_5.0/pack_upload/` |
+| **5.0** | **`apps_script_5.0/merchant/`** | **`apps_script_5.0/gas/`** | **`apps_script_5.0/admin/`** | **`apps_script_5.0/server/`** | **`pack_upload/`** |
+| **v1** | 同 5.0 `merchant/` | 同 5.0 `gas/` | — | — | 同 5.0 `pack_upload/release_api22_50.sh` |
+| **6.0 预研** | `apps_script_5.0/wip_6.0/` | **尚无** | 未定 | 未定 | **禁止打进 5.0 发版** |
 
 ## 易混名（记死）
 
-- **`app_60/`** = **5.0 商户 Flutter**，不是产品 6.0。  
-- **`lukice_pos_p9_4.0/lib/`** = **4.0 商户**，不是 5.0；**禁止**用它 rsync 到 `~/lukice_pos_5` 发 5.0。  
-- **`server60/`**、根 **`server/`**、根 **`admin_app/`** → **已删**；改 **`apps_script_5.0/server/`** / **`admin_app/`**。  
+- **`merchant/`**（原 `app_60/`）= **5.0 商户 Flutter**，不是产品 6.0。  
+- **`lukice_pos_p9_4.0/merchant/`** = **4.0 商户**，不是 5.0；**禁止**用它 rsync 到 `~/lukice_pos_5` 发 5.0。  
+- **`server60/`**、根 **`server/`**、根 **`admin_app/`**（4.0 monorepo）→ **已删**；5.0 改 **`apps_script_5.0/server/`** / **`admin/`**。  
 - **`_archive/`**（`Desktop/LukicePOS`）= 3.0 / V1 备份，非现网。  
-- **Desktop 四夹已收进 `LukicePOS/`**；`lukice_pos`、`lukice_pos_p9_4.0`、`產品圖片` symlink 仍指向原逻辑路径。  
-- **`apps_script_5.0/`** = 5.0 工作区（GAS + server + admin + app_60）。
+- **Desktop 四夹已收进 `LukicePOS/`**。`Desktop/lukice_pos` 已删（2.0 用 `LukicePOS/02_merchant_2.0/`）；`lukice_pos_p9_4.0`、`產品圖片` symlink 仍指向 4.0/5.0 与菜单图。  
+- **`apps_script_5.0/`** = 5.0 工作区（`gas` + `server` + `admin` + `merchant` + `pack_upload`）。
 
 ## Web App / Drive / 前缀（商户 OTA）
 
 | 线 | Web App | Drive 夹 ID | APK/ZIP 前缀 | code 地板 |
 |----|---------|-------------|--------------|-----------|
 | 2.0 | `AKfycbxgrs97…` | `1llIUoX…` | `lukice_pos-p9-2.0-*` | ~29M |
-| 4.0 | `AKfycbw5h55…` | **`1gWAQrQ3…`** | `*-android-4.0-*` / `*-p9-4.0-*` | 41000000 |
+| 4.0 | `AKfycbw5h55…` | **`1gWAQrQ3…`** | **只** `*-android-4.0-*`（arm64） | 41000000 |
 | 5.0 | **`AKfycbz9ci8…`** | **`1fp5apD…`** | `*-{p9\|android}-5.0-*` | 51000000 |
 | v1 | 同 5.0 | 同 5.0 夹 | `*-api22-5.0-*` | 61000000 |
 
-OTA 上传路径：`ota-upload-paths.mdc`。混线教训：`lessons-2026-08-16.mdc`。
+OTA 上传路径：`release-50.mdc`（5.0）· `ota-upload-paths.mdc`。混线教训：`lessons-2026-08-16.mdc`。
 
 ## Ubuntu 目录
 
 | 目录 | 产品线 |
 |------|--------|
 | `~/lukice_pos_4` · `lukice_pos_4` | 4.0 商户 |
-| `~/lukice_pos_5` · `lukice_pos_5` | **5.0 商户**（源 = `app_60` rsync） |
+| `~/lukice_pos_5` · `lukice_pos_5` | **5.0 商户**（源 = `merchant/` rsync） |
 | `~/lukice_pos_admin` | 5.0 管理端 |
 
 Ubuntu 报障：**先看界面 4.0 还是 5.0**，再改对应 Mac 源树。
@@ -60,7 +62,7 @@ Ubuntu 报障：**先看界面 4.0 还是 5.0**，再改对应 Mac 源树。
 ## 6.0 预研边界
 
 - **未发版**：无独立工程根、无 GAS action、无 OTA。  
-- WIP 目录：`apps_script_5.0/wip_6.0/merchant/`（booking、shell）；`app_60/.../app_user_entity.canSupplier` 仍留 5.0 树作 JSON 兼容。  
+- WIP 文件：`wip_6.0/merchant/`（booking、supplier shell）。`app_user_entity.canSupplier` 仍在 5.0 实体。  
 - 用户说改 **6.0** → 只动 WIP + 将来 `6.0` 目录；**不得**默认合并进 5.0 发版。  
 - 用户说改 **5.0** → **不得**扩写 6.0 路由/GAS，除非用户明确「6.0 一并上线」。
 
@@ -70,4 +72,4 @@ Ubuntu 报障：**先看界面 4.0 还是 5.0**，再改对应 Mac 源树。
 2. 商户还是管理端/server/GAS？  
 3. 路径是否落在上表 **唯一** 单元格？  
 4. 发版/OTA 是否用对该线 Web App + Drive + 前缀？  
-5. Android release 前是否 `pin_kotlin_22.py`？
+5. 发版只走该线 `pack_upload/`（见 `pack-all-lines.mdc`）。Kotlin 报错立刻停，禁止再试。

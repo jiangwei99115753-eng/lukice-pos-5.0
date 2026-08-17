@@ -1,0 +1,12 @@
+# 5.0 打包 / 上传常量。只给本目录脚本 source。禁止给 2.0/4.0 用。
+PACK="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+WS="$(cd "$PACK/.." && pwd)"
+MERCHANT="${MERCHANT:-$WS/merchant}"
+APPS_SCRIPT_URL="${APPS_SCRIPT_URL:-https://script.google.com/macros/s/AKfycbz9ci8uxhIqsiHGTw4wUPlwhOANDeQufcVn-owieUBYCE-7LQuLRNQIbh1jq6HIRkwtuA/exec}"
+GCS_BUCKET="${GCS_BUCKET:-lukice-pos-releases-5-0}"
+DRIVE_FOLDER_ID="1fp5apD_5WBrOrNBvlUqZC0KSsldo3g3A"
+DRIVE_FOLDER_NAME="LukicePOS-Releases-5.0"
+LEGACY_40_FOLDER_ID="1gWAQrQ3K_WQZQ0s_2Yh0KB9DwILk5jrU"
+TRACKER_MERCHANT="$WS/releases/merchant.version"
+TRACKER_API22="$WS/releases/api22.version"
+APK_OUT="$PACK/apk"

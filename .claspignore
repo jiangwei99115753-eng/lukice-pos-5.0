@@ -17,7 +17,11 @@ menu_seed/_archive/**
 *.gs.bak
 # 5.0 server + admin app live in this repo; never clasp-push them.
 **/server/**
-**/admin_app/**
+**/admin/**
+**/merchant/**
+**/pack_upload/**
+**/archive/**
+**/wip_6.0/**
 **/docs/**
 AGENTS.md
 .env

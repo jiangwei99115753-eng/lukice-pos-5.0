@@ -26,6 +26,80 @@ function signedMoney(n: number): string {
   return body;
 }
 
+const CURRENCY_ORDER = ['LAK', 'THB', 'CNY', 'HKD', 'USD', 'USDT'];
+
+export function ledgerKind(raw: unknown): 'income' | 'expense' {
+  return String(raw || 'expense').trim().toLowerCase() === 'income' ? 'income' : 'expense';
+}
+
+export function ledgerCurrency(raw: unknown): string {
+  const c = String(raw == null || raw === '' ? 'LAK' : raw).trim().toUpperCase() || 'LAK';
+  return CURRENCY_ORDER.includes(c) ? c : 'LAK';
+}
+
+function bumpCurrencyMap(map: Record<string, number>, currency: string, amount: number): void {
+  const c = currency || 'LAK';
+  map[c] = (map[c] || 0) + amount;
+}
+
+function bumpPayCurrencyMap(
+  map: Record<string, Record<string, number>>,
+  method: string,
+  currency: string,
+  amount: number,
+): void {
+  const m = String(method || '').trim() || '(blank)';
+  if (!map[m]) map[m] = {};
+  bumpCurrencyMap(map[m], currency, amount);
+}
+
+function currencySort(a: string, b: string): number {
+  const ia = CURRENCY_ORDER.indexOf(a);
+  const ib = CURRENCY_ORDER.indexOf(b);
+  if (ia < 0 && ib < 0) return a < b ? -1 : a > b ? 1 : 0;
+  if (ia < 0) return 1;
+  if (ib < 0) return -1;
+  return ia - ib;
+}
+
+/** Non-zero amounts: "LAK 90000 · USD 50". */
+export function currencyAmountText(map: Record<string, number> | undefined, signed = false): string {
+  return Object.keys(map || {})
+    .sort(currencySort)
+    .map((c) => {
+      const n = Number(map?.[c]) || 0;
+      if (!n) return '';
+      return `${c} ${signed ? signedMoney(n) : money(n)}`;
+    })
+    .filter(Boolean)
+    .join(' · ');
+}
+
+export function netByCurrency(
+  salesNet: number,
+  expenseByCurrency: Record<string, number> | undefined,
+  incomeByCurrency: Record<string, number> | undefined,
+): Record<string, number> {
+  const netMap: Record<string, number> = {};
+  const exp = expenseByCurrency || {};
+  const inc = incomeByCurrency || {};
+  if (Number(salesNet) || 0) netMap.LAK = Number(salesNet) || 0;
+  for (const c of [...Object.keys(exp), ...Object.keys(inc)]) {
+    if (netMap[c] == null) netMap[c] = 0;
+  }
+  for (const [c, n] of Object.entries(exp)) netMap[c] = (netMap[c] || 0) - (Number(n) || 0);
+  for (const [c, n] of Object.entries(inc)) netMap[c] = (netMap[c] || 0) + (Number(n) || 0);
+  return netMap;
+}
+
+function shortCategoryLabel(type: string, category: string): string {
+  const g = String(type || '').trim();
+  const c = String(category || '').trim();
+  if (!g) return c || '-';
+  if (!c || g === c) return g;
+  return `${g} > ${c}`;
+}
+
 function joinSections(sections: string[][]): string {
   return sections
     .filter((s) => s.length > 0)
@@ -84,6 +158,9 @@ type ExpenseRow = {
   amount: string | number | null;
   payment_method: string | null;
   category: string | null;
+  type: string | null;
+  kind: string | null;
+  currency: string | null;
   created_by: string | null;
   created_at: Date | string | null;
   business_date: Date | string | null;
@@ -146,6 +223,22 @@ function ledgerWhere(filter: WaReportFilter, userCol: string, machineCol: string
   return { sql: parts.join(' AND '), params };
 }
 
+/** Date/time binds must continue after ledgerWhere params ($1 is pos_line, $2 may already be userIds). */
+function withRange(
+  w: { sql: string; params: unknown[] },
+  columnSql: string,
+  from: string,
+  to: string,
+  cast: 'timestamptz' | 'date',
+): { sql: string; params: unknown[] } {
+  const fromIdx = w.params.length + 1;
+  const toIdx = w.params.length + 2;
+  return {
+    sql: `${w.sql} AND ${columnSql} >= $${fromIdx}::${cast} AND ${columnSql} < $${toIdx}::${cast}`,
+    params: [...w.params, from, to],
+  };
+}
+
 export async function buildTargetReportText(opts: {
   kind: 'daily' | 'monthly';
   dateKey: string;
@@ -169,49 +262,55 @@ export async function buildTargetReportText(opts: {
 }
 
 async function loadSales(filter: WaReportFilter, fromIso: string, toExclusiveIso: string): Promise<SaleRow[]> {
-  const w = ledgerWhere(filter, 'COALESCE(user_id, owner_user_id, \'\')', 'machine_no');
-  // Date bounds must follow ledgerWhere params ($1=pos_line, $2=userIds…); never reuse $1/$2.
-  const fromIdx = w.params.length + 1;
-  const toIdx = w.params.length + 2;
+  const w = withRange(
+    ledgerWhere(filter, 'COALESCE(user_id, owner_user_id, \'\')', 'machine_no'),
+    'created_at',
+    fromIso,
+    toExclusiveIso,
+    'timestamptz',
+  );
   const res = await getPool().query<SaleRow>(
     `SELECT event_type, total, payment_method, created_by, created_at, machine_no, order_no, items_json, user_id
      FROM sales_ledger
      WHERE ${w.sql}
-       AND created_at >= $${fromIdx}::timestamptz AND created_at < $${toIdx}::timestamptz
      ORDER BY created_at`,
-    [...w.params, fromIso, toExclusiveIso],
+    w.params,
   );
   return res.rows;
 }
 
 async function loadExpenses(filter: WaReportFilter, fromDay: string, toExclusiveDay: string): Promise<ExpenseRow[]> {
-  const w = ledgerWhere(filter, 'COALESCE(user_id, owner_user_id, \'\')', 'machine_no');
-  const fromIdx = w.params.length + 1;
-  const toIdx = w.params.length + 2;
+  const w = withRange(
+    ledgerWhere(filter, 'COALESCE(user_id, owner_user_id, \'\')', 'machine_no'),
+    `COALESCE(business_date, (created_at AT TIME ZONE '${TZ}')::date)`,
+    fromDay,
+    toExclusiveDay,
+    'date',
+  );
   const res = await getPool().query<ExpenseRow>(
-    `SELECT amount, payment_method, category, created_by, created_at, business_date, machine_no, note
+    `SELECT amount, payment_method, category, type, kind, currency, created_by, created_at, business_date, machine_no, note
      FROM expense_ledger
      WHERE ${w.sql}
-       AND COALESCE(business_date, (created_at AT TIME ZONE '${TZ}')::date) >= $${fromIdx}::date
-       AND COALESCE(business_date, (created_at AT TIME ZONE '${TZ}')::date) < $${toIdx}::date
      ORDER BY created_at`,
-    [...w.params, fromDay, toExclusiveDay],
+    w.params,
   );
   return res.rows;
 }
 
 async function loadFx(filter: WaReportFilter, fromDay: string, toExclusiveDay: string): Promise<FxRow[]> {
-  const w = ledgerWhere(filter, 'COALESCE(user_id, owner_user_id, \'\')', 'machine_no');
-  const fromIdx = w.params.length + 1;
-  const toIdx = w.params.length + 2;
+  const w = withRange(
+    ledgerWhere(filter, 'COALESCE(user_id, owner_user_id, \'\')', 'machine_no'),
+    `COALESCE(business_date, (created_at AT TIME ZONE '${TZ}')::date)`,
+    fromDay,
+    toExclusiveDay,
+    'date',
+  );
   const res = await getPool().query<FxRow>(
     `SELECT from_currency, from_amount, to_currency, to_amount, created_at, machine_no, created_by
      FROM fx_exchange_ledger
      WHERE ${w.sql}
-       AND COALESCE(business_date, (created_at AT TIME ZONE '${TZ}')::date) >= $${fromIdx}::date
-       AND COALESCE(business_date, (created_at AT TIME ZONE '${TZ}')::date) < $${toIdx}::date
      ORDER BY created_at`,
-    [...w.params, fromDay, toExclusiveDay],
+    w.params,
   );
   return res.rows;
 }
@@ -283,11 +382,13 @@ function formatDaily(
         : '';
   return joinSections([
     [`*${copy.daily}* ${dateKey}${scopeHint}`, shop, ...summaryLines(agg, copy)],
-    paymentLines(agg.salesPay, agg.expensePay, copy),
-    categoryLines(copy.salesCats, agg.saleCats),
-    categoryLines(copy.expenseCats, agg.expenseCats),
+    paymentLines(agg, copy),
+    categoryLines(copy.salesCats, agg.saleCats, 'sales'),
+    categoryLines(copy.expenseCats, agg.expenseCats, 'cash'),
+    categoryLines(copy.incomeCats, agg.incomeCats, 'cash'),
     saleDetailLines(agg.saleBlocks, copy),
-    expenseDetailLines(agg.expenseBlocks, copy),
+    expenseDetailLines(agg.expenseBlocks, copy.expensesTitle),
+    expenseDetailLines(agg.incomeBlocks, copy.incomeTitle),
     fxDetailLines(agg.fxBlocks, copy),
     shop ? [`${copy.staff}: ${shop}`] : [],
   ]);
@@ -303,31 +404,71 @@ function formatMonthly(
   lang: WaCopyLang,
 ): string {
   const agg = aggregate(sales, expenses, fx);
-  const byDay: Record<string, { sales: number; expense: number; orders: number }> = {};
+  const byDay: Record<
+    string,
+    {
+      sales: number;
+      expense: number;
+      income: number;
+      orders: number;
+      expenseByCurrency: Record<string, number>;
+      incomeByCurrency: Record<string, number>;
+    }
+  > = {};
+  function dayBucket(k: string) {
+    if (!byDay[k]) {
+      byDay[k] = {
+        sales: 0,
+        expense: 0,
+        income: 0,
+        orders: 0,
+        expenseByCurrency: {},
+        incomeByCurrency: {},
+      };
+    }
+    return byDay[k];
+  }
   for (const s of sales) {
     const k = dayKey(s.created_at);
     if (!k) continue;
-    if (!byDay[k]) byDay[k] = { sales: 0, expense: 0, orders: 0 };
+    const b = dayBucket(k);
     const et = String(s.event_type || 'sale').toLowerCase();
     const total = num(s.total);
-    if (et === 'refund') byDay[k].sales -= total;
+    if (et === 'refund') b.sales -= total;
     else {
-      byDay[k].sales += total;
-      byDay[k].orders += 1;
+      b.sales += total;
+      b.orders += 1;
     }
   }
   for (const e of expenses) {
     const k = dayKey(e.business_date || e.created_at);
     if (!k) continue;
-    if (!byDay[k]) byDay[k] = { sales: 0, expense: 0, orders: 0 };
-    byDay[k].expense += num(e.amount);
+    const b = dayBucket(k);
+    const amount = num(e.amount);
+    const currency = ledgerCurrency(e.currency);
+    if (ledgerKind(e.kind) === 'income') {
+      b.income += amount;
+      bumpCurrencyMap(b.incomeByCurrency, currency, amount);
+    } else {
+      b.expense += amount;
+      bumpCurrencyMap(b.expenseByCurrency, currency, amount);
+    }
   }
   const dayLines = Object.keys(byDay)
     .sort()
     .map((k) => {
       const r = byDay[k];
       const dd = k.slice(8);
-      return `${dd}  ${money(r.sales)} - ${money(r.expense)} = ${signedMoney(r.sales - r.expense)}  · ${r.orders}`;
+      const exp = currencyAmountText(r.expenseByCurrency);
+      const inc = currencyAmountText(r.incomeByCurrency);
+      const cash: string[] = [];
+      if (exp) cash.push(`- ${exp}`);
+      if (inc) cash.push(`+ ${inc}`);
+      const net = r.sales - r.expense + r.income;
+      if (cash.length) {
+        return `${dd}  ${money(r.sales)}  ${cash.join(' ')} = ${signedMoney(net)}  · ${r.orders}`;
+      }
+      return `${dd}  ${money(r.sales)} - ${money(r.expense)} = ${signedMoney(net)}  · ${r.orders}`;
     });
   const copy = reportCopy(lang);
   const scopeHint =
@@ -338,9 +479,10 @@ function formatMonthly(
         : '';
   return joinSections([
     [`*${copy.monthly}* ${yearMonth}${scopeHint}`, shop, ...summaryLines(agg, copy)],
-    paymentLines(agg.salesPay, agg.expensePay, copy),
-    categoryLines(copy.salesCats, agg.saleCats),
-    categoryLines(copy.expenseCats, agg.expenseCats),
+    paymentLines(agg, copy),
+    categoryLines(copy.salesCats, agg.saleCats, 'sales'),
+    categoryLines(copy.expenseCats, agg.expenseCats, 'cash'),
+    categoryLines(copy.incomeCats, agg.incomeCats, 'cash'),
     dayLines.length ? [`*${copy.byDay}*`, ...dayLines] : [],
     shop ? [`${copy.staff}: ${shop}`] : [],
   ]);
@@ -356,7 +498,12 @@ function aggregate(sales: SaleRow[], expenses: ExpenseRow[], fx: FxRow[]) {
   const salesPay: Record<string, { count: number; amount: number }> = {};
   const expensePay: Record<string, { count: number; amount: number }> = {};
   const saleCats: Record<string, { count: number; amount: number }> = {};
-  const expenseCats: Record<string, { count: number; amount: number }> = {};
+  const expenseCats: Record<string, { type: string; category: string; amount: number; currency: string; count: number }> = {};
+  const incomeCats: Record<string, { type: string; category: string; amount: number; currency: string; count: number }> = {};
+  const expenseByCurrency: Record<string, number> = {};
+  const incomeByCurrency: Record<string, number> = {};
+  const expensePayByCurrency: Record<string, Record<string, number>> = {};
+  const incomePayByCurrency: Record<string, Record<string, number>> = {};
   const saleBlocks: Array<{
     time: string;
     type: string;
@@ -366,9 +513,22 @@ function aggregate(sales: SaleRow[], expenses: ExpenseRow[], fx: FxRow[]) {
     staff: string;
     items: Array<{ name: string; qty: number; total: number }>;
   }> = [];
-  const expenseBlocks: Array<{ time: string; category: string; amount: number; payment: string; staff: string; note: string }> =
-    [];
+  type CashBlock = {
+    time: string;
+    type: string;
+    category: string;
+    amount: number;
+    payment: string;
+    staff: string;
+    note: string;
+    kind: 'income' | 'expense';
+    currency: string;
+  };
+  const expenseBlocks: CashBlock[] = [];
+  const incomeBlocks: CashBlock[] = [];
   const fxBlocks: Array<{ time: string; line: string }> = [];
+  let expenseTotal = 0;
+  let incomeTotal = 0;
 
   for (const s of sales) {
     const et = String(s.event_type || 'sale').toLowerCase();
@@ -417,16 +577,39 @@ function aggregate(sales: SaleRow[], expenses: ExpenseRow[], fx: FxRow[]) {
     const amount = num(e.amount);
     const pay = String(e.payment_method || 'cash').toLowerCase();
     const cat = String(e.category || 'Other').trim() || 'Other';
-    bump(expensePay, pay, amount, 1);
-    bump(expenseCats, cat, amount, 1);
-    expenseBlocks.push({
+    const type = String(e.type || '').trim();
+    const kind = ledgerKind(e.kind);
+    const currency = ledgerCurrency(e.currency);
+    const eKey = `${currency}|${type} > ${cat}`;
+    const block: CashBlock = {
       time: timeHm(e.created_at),
+      type,
       category: cat,
       amount,
       payment: pay,
       staff: [String(e.created_by || '').trim(), machineLabel(e.machine_no)].filter(Boolean).join(' · '),
       note: String(e.note || ''),
-    });
+      kind,
+      currency,
+    };
+    if (kind === 'income') {
+      incomeTotal += amount;
+      bumpCurrencyMap(incomeByCurrency, currency, amount);
+      bumpPayCurrencyMap(incomePayByCurrency, pay, currency, amount);
+      if (!incomeCats[eKey]) incomeCats[eKey] = { type, category: cat, amount: 0, currency, count: 0 };
+      incomeCats[eKey].amount += amount;
+      incomeCats[eKey].count += 1;
+      incomeBlocks.push(block);
+    } else {
+      expenseTotal += amount;
+      bump(expensePay, pay, amount, 1);
+      bumpCurrencyMap(expenseByCurrency, currency, amount);
+      bumpPayCurrencyMap(expensePayByCurrency, pay, currency, amount);
+      if (!expenseCats[eKey]) expenseCats[eKey] = { type, category: cat, amount: 0, currency, count: 0 };
+      expenseCats[eKey].amount += amount;
+      expenseCats[eKey].count += 1;
+      expenseBlocks.push(block);
+    }
   }
 
   for (const f of fx) {
@@ -440,17 +623,24 @@ function aggregate(sales: SaleRow[], expenses: ExpenseRow[], fx: FxRow[]) {
     salesGross,
     refunds,
     salesNet: salesGross - refunds,
-    expense: expenses.reduce((s, e) => s + num(e.amount), 0),
-    net: salesGross - refunds - expenses.reduce((s, e) => s + num(e.amount), 0),
+    expense: expenseTotal,
+    income: incomeTotal,
+    net: salesGross - refunds - expenseTotal + incomeTotal,
     saleCount,
     refundCount,
     fxCount: fx.length,
     salesPay,
     expensePay,
+    expensePayByCurrency,
+    incomePayByCurrency,
+    expenseByCurrency,
+    incomeByCurrency,
     saleCats,
     expenseCats,
+    incomeCats,
     saleBlocks,
     expenseBlocks,
+    incomeBlocks,
     fxBlocks,
   };
 }
@@ -468,35 +658,63 @@ function summaryLines(a: Agg, copy: ReturnType<typeof reportCopy>): string[] {
     lines.push(`${copy.refund} ${money(a.refunds)} · ${a.refundCount}`);
     lines.push(`${copy.salesNet} ${money(a.salesNet)}`);
   }
-  lines.push(`${copy.expense} ${money(a.expense)}`);
-  lines.push(`*${copy.net} ${signedMoney(a.net)}*`);
+  const expText = currencyAmountText(a.expenseByCurrency);
+  if (expText) lines.push(`${copy.expense} ${expText}`);
+  else if (a.expense) lines.push(`${copy.expense} ${money(a.expense)}`);
+  const incText = currencyAmountText(a.incomeByCurrency);
+  if (incText) lines.push(`${copy.income} ${incText}`);
+  const netText = currencyAmountText(netByCurrency(a.salesNet, a.expenseByCurrency, a.incomeByCurrency), true);
+  if (netText) lines.push(`*${copy.net} ${netText}*`);
+  else lines.push(`*${copy.net} ${signedMoney(a.net)}*`);
   if (a.fxCount) lines.push(`${copy.fx}: ${a.fxCount}`);
   return lines;
 }
 
-function paymentLines(
-  salesPay: Record<string, { count: number; amount: number }>,
-  expensePay: Record<string, { count: number; amount: number }>,
-  copy: ReturnType<typeof reportCopy>,
-): string[] {
-  const keys = [...new Set([...Object.keys(salesPay), ...Object.keys(expensePay)])].sort();
+function paymentLines(a: Agg, copy: ReturnType<typeof reportCopy>): string[] {
+  const keys = [
+    ...new Set([
+      ...Object.keys(a.salesPay),
+      ...Object.keys(a.expensePayByCurrency),
+      ...Object.keys(a.incomePayByCurrency),
+      ...Object.keys(a.expensePay),
+    ]),
+  ].sort();
   if (!keys.length) return [];
   const lines = [`*${copy.payments}*`];
   for (const k of keys) {
-    const inn = salesPay[k]?.amount || 0;
-    const out = expensePay[k]?.amount || 0;
-    lines.push(`${k}  ${copy.inn} ${money(inn)} · ${copy.out} ${money(out)}`);
+    const parts: string[] = [];
+    const salesAmt = a.salesPay[k]?.amount || 0;
+    if (salesAmt) parts.push(`${copy.sales} ${money(salesAmt)}`);
+    const expCur = currencyAmountText(a.expensePayByCurrency[k] || {});
+    if (expCur) parts.push(`${copy.expense} ${expCur}`);
+    else {
+      const outAmt = a.expensePay[k]?.amount || 0;
+      if (outAmt) parts.push(`${copy.expense} ${money(outAmt)}`);
+    }
+    const incCur = currencyAmountText(a.incomePayByCurrency[k] || {});
+    if (incCur) parts.push(`${copy.income} ${incCur}`);
+    if (parts.length) lines.push(`${k}  ${parts.join(' / ')}`);
   }
-  return lines;
+  return lines.length > 1 ? lines : [];
 }
 
-function categoryLines(title: string, cats: Record<string, { count: number; amount: number }>): string[] {
+function categoryLines(
+  title: string,
+  cats: Record<string, { count?: number; amount: number; type?: string; category?: string; currency?: string }>,
+  kind: 'sales' | 'cash',
+): string[] {
   const keys = Object.keys(cats).sort();
   if (!keys.length) return [];
   const lines = [`*${title}*`];
   for (const k of keys) {
     const c = cats[k];
-    lines.push(`${k}  ${money(c.amount)} · ${c.count}`);
+    if (kind === 'sales') {
+      lines.push(`${k}  ${money(c.amount)} · ${c.count ?? 0}`);
+    } else {
+      const label = shortCategoryLabel(c.type || '', c.category || k);
+      const cur = c.currency ? `${c.currency} ` : '';
+      lines.push(`${label}  ${cur}${money(c.amount)}`);
+    }
   }
   return lines;
 }
@@ -520,12 +738,18 @@ function saleDetailLines(blocks: Agg['saleBlocks'], copy: ReturnType<typeof repo
   return lines;
 }
 
-function expenseDetailLines(blocks: Agg['expenseBlocks'], copy: ReturnType<typeof reportCopy>): string[] {
+function expenseDetailLines(
+  blocks: Agg['expenseBlocks'] | Agg['incomeBlocks'],
+  title: string,
+): string[] {
   if (!blocks.length) return [];
-  const lines = [`*${copy.expense}*`];
+  const lines = [`*${title}*`];
   for (const b of blocks) {
     const tail = [b.payment, b.staff, b.note].filter(Boolean).join(' · ');
-    lines.push(`${b.time || '--:--'}  ${b.category}  ${money(b.amount)}${tail ? `  ${tail}` : ''}`);
+    const moneyText = `${b.currency ? `${b.currency} ` : ''}${money(b.amount)}`;
+    lines.push(
+      `${b.time || '--:--'}  ${shortCategoryLabel(b.type, b.category)}  ${moneyText}${tail ? `  ${tail}` : ''}`,
+    );
   }
   return lines;
 }

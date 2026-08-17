@@ -54,9 +54,15 @@ authRouter.get('/me', requireAdmin(), (req, res) => {
 authRouter.post('/me/password', requireAdmin(), async (req, res, next) => {
   try {
     if (!req.admin) throw HttpError.unauthorized();
-    const parsed = z.object({ password: z.string().min(6) }).safeParse(req.body);
-    if (!parsed.success) throw HttpError.badRequest('password (>=6) required');
-    await updateOperator(req.admin.userId, { password: parsed.data.password }, req.admin.userId);
+    const parsed = z
+      .object({ password: z.string().min(6), oldPassword: z.string().min(1) })
+      .safeParse(req.body);
+    if (!parsed.success) throw HttpError.badRequest('oldPassword and password (>=6) required');
+    await updateOperator(
+      req.admin.userId,
+      { password: parsed.data.password, oldPassword: parsed.data.oldPassword },
+      req.admin.userId,
+    );
     await writeAudit({
       actorId: req.admin.userId,
       actorRole: req.admin.role,

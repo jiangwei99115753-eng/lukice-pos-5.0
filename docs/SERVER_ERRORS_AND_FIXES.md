@@ -70,6 +70,42 @@ LIMIT 30;
 
 Apps Script 编辑器 → **Executions**，按 action（`getMenu` / `uploadSale`）筛失败栈。
 
+### 2.5 本地拉报错（Mac / Ubuntu，推荐）
+
+**不是大工程**：报错已在 PG `error_events`；本地只需 **拉一份快照** 到工作区，不用每次 SSH 手打 SQL。
+
+| 方式 | 何时用 |
+|------|--------|
+| **HTTP 导出** | Server 已部署 `GET /api/v1/ops/errors/export`（见 §8.7） |
+| **SSH + psql 回退** | 新接口未部署时，脚本自动走 gcloud ssh |
+
+**一次性配置**（`server/.env`，勿提交）：
+
+```bash
+GAS_SERVER_SHARED_SECRET=<与 VM / GAS 相同>
+SERVER_PUBLIC_URL=http://34.143.144.52:8090
+```
+
+**拉取**（Mac 或 Ubuntu 均可）：
+
+```bash
+cd apps_script_5.0/server
+bash scripts/pull_error_events.sh
+# 只读本地：
+cat ../logs/error_events/summary.md
+# 或 jq ../logs/error_events/latest.json
+```
+
+产物（已 `.gitignore`，不进 GitHub）：
+
+| 文件 | 内容 |
+|------|------|
+| `logs/error_events/latest.json` | 完整 JSON（summary + recent + sync） |
+| `logs/error_events/summary.md` | 人类可读 Top 码 + 最近 40 条 |
+| `logs/error_events/snapshot_*.json` | 带时间戳归档 |
+
+强制 SSH（不试 HTTP）：`USE_SSH=1 bash scripts/pull_error_events.sh`
+
 ---
 
 ## 3. 问题清单（2026-08-17 首次盘点）
@@ -96,6 +132,8 @@ Apps Script 编辑器 → **Executions**，按 action（`getMenu` / `uploadSale`
 | **E15** | P2 | **待修** | 计费席位不存在（adjustBilling / rechargeMerchant） | 4+2 | GAS 计费与 Devices 席位不同步 |
 | **E16** | P3 | **待修** | `saveMenuPreferences fail Cannot read properties of null` | 2 | GAS 菜单偏好读写 |
 | **E18** | P0 | **已修复**（2026-08-17） | 菜单同步显示 **00001**（Ubuntu / v1） | — | 锁超时未映射 → 现 **00410** + 商户重试 |
+| **E19** | P0 | **已修复**（2026-08-17 代码） | v1 菜单同步 **00005**（网络/超时） | — | getMenu **120s** + GAS 只读去锁；待 clasp + api22 发版 |
+| **E20** | P1 | **已修复**（2026-08-17 代码） | v1 餐厅刷新出现 **按摩 p** 等非餐饮大类 | — | 餐厅白名单 j–o；餐厅菜单页尊重 **selectedGroupIds** |
 
 > **error_events 策略**：**不清历史**；新报错追加写入 PG，用于统计高频问题（见 §2.3 SQL）。
 
@@ -160,6 +198,98 @@ App 未映射 → 界面 00001
 
 **修复后预期**  
 繁忙时显示 **00410**（可稍后重试），不应再误报 00001；成功则正常拉全量 snapshot 写入本地 SQLite（upsert，见 E07）。
+
+---
+
+### E19 — v1 菜单同步 **00005**（与 E18 不同）
+
+**用户现象（2026-08-17）**  
+SUNMI **V1**（`com.lukice.pos.v4.api22`）点「同步菜单」失败，界面 **Warning 00005**。
+
+**00005 是什么**
+
+| 项 | 说明 |
+|----|------|
+| **码定义** | `AppErrors.networkOrServer` — **网络或 HTTP 层失败**，不是 GAS 业务码 |
+| **触发条件** | `TimeoutException` / `SocketException` / `ClientException` / HTTP 非 2xx / `Server request failed` |
+| **与 00001 区别** | **00001** = GAS 已响应但错误文案无法识别（常见：锁超时老挝语）；**00005** = **请求没完整走完**（超时、断网、TLS、空响应） |
+| **与 00410 区别** | **00410** = GAS 明确返回「菜单繁忙/抢锁」；**00005** = 多半在等响应或下载 body 时 **客户端 45s 超时** |
+
+**v1 为何更容易 00005**
+
+```
+V1（老 CPU / WiFi 弱）
+    ↓ POST getMenu → GAS 302 → GET 大 JSON（整本菜单 + 图片 URL）
+    ↓ 若 GAS 仍持 Script Lock 等待 + 传 body 慢
+    ↓ AppsScriptApiClient 默认 timeout = 45s（每段）
+    ↓ TimeoutException → normalize → 00005
+```
+
+| 因素 | 说明 |
+|------|------|
+| **设备** | V1 API22，性能与 WiFi 通常弱于 P9 / Ubuntu |
+| **payload 大** | `getMenu` 一次返回全量 groups/categories/products（含按摩等），JSON 体积大 |
+| **双跳 HTTP** | Web App POST 禁止自动 redirect，需再 GET `googleusercontent.com` — 两段网络 |
+| **GAS 仍抢锁** | `getMenu_` 仍包在 `withScriptLock_` 内（只读 normalize 也等锁），高峰时 **等锁时间计入总耗时** |
+| **v1 可能未升新包** | Ubuntu 5.0 已 rebuild；**v1 若仍是旧 APK**，无 00410 映射、无 sync 重试，一次超时就 00005 |
+
+**怎么确认（不用猜）**
+
+1. 看 v1 上 **versionCode**（是否 ≥ 已含 `menu_repository` 重试的包）。
+2. 拉本地报错：`bash server/scripts/pull_error_events.sh` → 搜 `getMenu` / `00005` / `TimeoutException`。
+3. GAS Executions：若 **无** getMenu 失败记录但客户端 00005 → 几乎确定是 **HTTP 超时/网络**；若有 getMenu 且老挝语锁 → 应是 **00410**（新包）或 **00001**（旧包）。
+
+**建议修复（2026-08-17 已改代码，待部署）**
+
+1. **商户**：`getMenu` timeout **120s**（`menu_remote_datasource_impl.dart`）。
+2. **GAS**：`getMenu_` **去掉 `withScriptLock_`**（只读 normalize）。
+3. **商户**：sync 重试间隔 **1.5s × 次数**（00005/00410 时）。
+4. **部署**：GAS clasp push + **api22** 发版（`app_60/tool/build_api22_apk.sh` → 5.0 夹）。
+
+**验证**  
+v1 同步菜单：成功，或短暂失败显示 **00410** 且重试后成功；**00005** 24h 内不再出现（`error_events` + 本地 `logs/error_events/summary.md`）。
+
+---
+
+### E20 — v1 餐厅刷新不应出现按摩等非餐饮菜单
+
+**用户现象（2026-08-17）**  
+V1 餐厅机只应使用 **泰菜 `l` + 饮品 `j`**；Sheet 上为其它业态加了 **按摩 `p`**。点「同步菜单」后不应多出按摩大类；与餐厅无关的菜单不应出现在 POS/餐厅界面。
+
+**根因（三层）**
+
+| 层 | 问题 |
+|----|------|
+| **数据** | 5.0 菜单是 **一张 Sheet 多业态共用**；按摩 `p` 与餐饮 `j/l` 同库。若账号 `allowedMenuPrefixes` 为空/ALL，GAS `getMenu` 会下发 **含 p 的全量** |
+| **客户端餐厅过滤** | 旧逻辑 `allowsForRestaurantMode` = 「非 a–i 即可」→ **`p` 被当成餐厅菜** |
+| **餐厅菜单页** | 旧逻辑餐厅模式用 `catalog.groups`（全部餐饮 eligible），**忽略** Sheet 已勾选的 `selectedGroupIds`（UserMenu 只选 l+j） |
+
+**「刷新应该什么都没有」怎么理解**
+
+- 若账号 **只授权 l+j** 且 **UserMenu 未勾选按摩**：刷新后 **不应出现 p**；POS 只应仍是泰菜+饮品。  
+- 若 **未勾选任何大类**（`selectedGroupIds` 空）：零售模式会显示 catalog 内全部授权大类；餐厅模式在修复后也只显示 **j–o 且已授权** 的交集。  
+- 按摩 **不应** 因 PG/Sheet 叠加 push 而「顺带」出现在餐厅 V1 上。
+
+**处理方案（分工）**
+
+| 优先级 | 动作 | 谁做 |
+|--------|------|------|
+| **P0 数据** | V1 餐厅账号 `Users.allowedMenuPrefixes` 设为 **`l+j`**（管理端「菜单权限」） | 运营/管理端 |
+| **P0 数据** | 确认 Sheet **UserMenu** 该用户只勾选 **泰菜、饮品** 大类 | 管理端 / 商户菜单页 |
+| **P1 代码** | 餐厅过滤改为 **白名单 j–o**（排除 `p` 按摩及以后新字母） | ✅ `menu_code_prefix.dart` |
+| **P1 代码** | 餐厅/零售菜单页均用 **`visibleGroups`**（尊重 selectedGroupIds） | ✅ `menu_screen.dart` |
+| **保留** | 按摩 `p` **留在 Sheet/PG**，给按摩业态设备；前缀 **`p`** 或独立账号授权 | 不删数据 |
+
+**验证**  
+V1 餐厅模式：同步后菜单页与 POS **只有 l、j**（及已勾选的大类），**无按摩 p**；其它业态设备仍可通过 `allowedMenuPrefixes=p` 使用按摩菜单。
+
+**同步三步（2026-08-17 代码）**
+
+1. **验证权限**：`getMenu` 返回 `allowedMenuPrefixes` 与会话对照；客户端再按 `MenuCodePrefix` 过滤（去掉越权如 `p`）。
+2. **对照更新**：在权限内比较 `version` + 目录签名；无变化 → **跳过 SQLite 写入**，快速结束。
+3. **有变化则叠加**：`replaceMenu` upsert + 删 snapshot 外 id；保留本地改价/停售。
+
+代码：`menu_sync_policy.dart` · `menu_repository_impl.syncMenu()` · `fetchMenuBundle()`。
 
 ---
 
@@ -389,6 +519,7 @@ Sheet `Devices` 该机是否占计费席位；`MerchantBilling` 与 GAS `assertB
 | 2026-08-17 | — | **首次盘点**：SSH VM + PG `error_events` + journal；建立本文档 | 无 | Server active |
 | 2026-08-17 | E01,E07,E18 | 见 **§8 修改总览** | GAS clasp ✅ · Ubuntu rebuild ✅ · VM server ⚠️ 部分失败待修 | 待复测菜单同步 |
 | 2026-08-17 | — | 确立流程：**本地改完 build 验证 → git → 再部署**（见 §8.4） | — | — |
+| 2026-08-17 | E19 | getMenu **120s**；GAS 只读去锁；sync 重试 1.5s 递增 | 待 clasp + api22 | 待 v1 复测 |
 
 ---
 
@@ -407,6 +538,7 @@ Sheet `Devices` 该机是否占计费席位；`MerchantBilling` 与 GAS `assertB
 | 文件 | 改动 | 原因 |
 |------|------|------|
 | `Code.gs` | `getMenu_` / `saveMenuPreferences_` 等：`normalizeMenuSheet_({ writeBack: **false** })` | 读菜单时不写 Sheet，避免与 push/销售抢 **Script Lock** |
+| `Code.gs` | **E19**：`getMenu_` 只读路径 **不再 `withScriptLock_`** | 避免 V1 等锁导致 HTTP 超时 → 00005 |
 | `Code.gs` | `withScriptLock_`：`waitLock(30000)`，失败 `throw new Error('**00410**')` | 锁超时给出标准业务码，不再落老挝语 → 00001 |
 | `Server50.gs` | `serverReplaceMenu_` 改为 **按 code 叠加**（`mergeMenuPayloadIntoRecord_`） | PG push 不清空 Sheet 独有行；管理端改菜单不「全表 wipe」 |
 | `Server50.gs` | 返回 `mode: 'overlay'` | 便于 Server / 日志确认叠加语义 |
@@ -425,7 +557,8 @@ Sheet `Devices` 该机是否占计费席位；`MerchantBilling` 与 GAS `assertB
 | 文件 | 改动 | 原因 |
 |------|------|------|
 | `app_60/lib/core/errors/app_error_codes.dart` | 新增 **`menuScriptBusy` 00410**；映射老挝语锁超时 | 00001 → 00410，用户知道「繁忙稍后重试」 |
-| `app_60/lib/data/repositories/menu_repository_impl.dart` | `syncMenu()` **最多 3 次重试**（00410/00122/00005） | 短暂抢锁时可自愈 |
+| `app_60/lib/data/repositories/menu_repository_impl.dart` | `syncMenu()` **最多 3 次重试**（00410/00122/00005）；间隔 **1.5s×次数** | 短暂网络/抢锁可自愈 |
+| `app_60/lib/data/datasources/remote/menu_remote_datasource_impl.dart` | **E19**：`getMenu` HTTP timeout **120s** | V1 弱网避免 00005 |
 | `app_60/lib/data/datasources/local/menu_local_datasource_impl.dart` | `replaceMenu` → **按 id upsert + 删 snapshot 外 id** | 同步不整表 DELETE；保留改价/停售/结算 override |
 | `app_60/lib/data/datasources/interfaces/menu_datasource.dart` | 注释说明 merge 语义 | 与 Sheet 叠加对照 |
 
@@ -474,6 +607,19 @@ GAS replaceMenu（Sheet 按 code 叠加）
 - [ ] E02 `uploadSale` 空指针（GAS 判空 + stack）
 - [ ] GitHub 建仓 + baseline commit（便于回档）
 - [ ] v1 若未 rebuild：需发版或 adb 同步 `app_60` 改动
+- [ ] **E19** v1 菜单 **00005**：~~加长 getMenu timeout + GAS getMenu 去锁~~ 代码 ✅ · 待 clasp + api22 发版
+
+### 8.7 本地报错拉取（2026-08-17）
+
+| 文件 | 改动 |
+|------|------|
+| `server/src/ops/errorExport.ts` | **新建** PG 快照 builder |
+| `server/src/api/ops.ts` | `GET /ops/errors/export` + `X-Lukice-Server-Secret` |
+| `server/scripts/pull_error_events.sh` | Mac/Ubuntu 一键拉取 → `logs/error_events/` |
+| `server/.env.example` | `SERVER_PUBLIC_URL` 说明 |
+| `.gitignore` | 忽略 `logs/` |
+
+**部署后** Mac/Ubuntu 只需 `bash scripts/pull_error_events.sh`；未部署前脚本 **自动 SSH 回退**。
 
 ---
 
@@ -486,4 +632,4 @@ GAS replaceMenu（Sheet 按 code 叠加）
 
 ---
 
-*最后更新：2026-08-17（§8 修改总览 · 00001=长时间 getMenu 失败兜底）*
+*最后更新：2026-08-17（§E19 v1 菜单 00005 · 本地报错拉取 §2.5）*

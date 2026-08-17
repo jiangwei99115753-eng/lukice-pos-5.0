@@ -5,7 +5,8 @@ alwaysApply: true
 
 # 2026-08-16 错误记忆（禁止再犯）
 
-**改线前先读：** [`docs/PRODUCT_LINES.md`](../docs/PRODUCT_LINES.md) · [`.cursor/rules/product-lines-map.mdc`](product-lines-map.mdc)（2.0/4.0/5.0/v1/6.0 源码归属）
+**改线前先读：** [`docs/PRODUCT_LINES.md`](../docs/PRODUCT_LINES.md) · `product-lines-map.mdc`。  
+**打包/上传：** 只走各线 `pack_upload/`（见 `pack-all-lines.mdc`）。Kotlin 分档见 `android-kotlin-pin.mdc`。
 
 ## 1. 产品线混用 / OTA 分线
 
@@ -13,12 +14,15 @@ alwaysApply: true
 - 用户报「已是最新」→ **先认机上 versionName/versionCode 轨**，再查对应夹；禁止默认当 5.0。
 - 4.0 手机 `41004014` > Drive `41002015` 时「已是最新」是对的，不是接口坏了。
 - `_localFileName` / 产物前缀禁止写死错误大版本（曾把 4.0 写成 `*-5.0-*`）。
+- **2026-08-18：** 4.0 安卓 **只打 arm64**（`lukice_pos-android-4.0-*`）。禁止再打 `*-p9-4.0-*` / `tool/build_p9.sh`。见 `pack-40-arm64.mdc`。
 
 ## 2. Kotlin（反复）
 
 - 症状：`metadata is 2.2.0, expected version is 1.8.0`。
-- **任何**安卓 release 前必须 `pin_kotlin_22.py`（或 `build_p9.sh` / `release_android_50.sh` 内嵌 pin）。禁止「先编着看」。
-- 见 `android-kotlin-pin.mdc`。
+- **2.0 / 4.0 / 5.0 商户** 打前必须 pin **2.2.0**。禁止跳过 pin、禁止把商户降到 1.8。
+- **管理端 1.8.22、v1 用 1.8** — 禁止对这两线跑 `pin_kotlin_22.py`。
+- **2026-08-18 2.0：** pin `updated: 0`、删 `build/<插件>`、`flutter clean` **全都无效**（同一 `.transforms` hash）。
+- **报错立刻停，禁止再试同一套。** 见 `android-kotlin-pin.mdc`。
 
 ## 3. Drive 上传鉴权（反复）
 
@@ -42,11 +46,11 @@ alwaysApply: true
 ## 6. 沟通 / 打包耗时
 
 - Release 编失败要**立刻**说原因（Kotlin），不要沉默拖十几分钟。
-- 第一次失败后必须 pin 再打，不要无诊断空等。
+- **禁止**失败后再自动 pin / clean / 再打。用户 2026-08-18：**报错就停下，不要再次多尝试浪费时间。**
 
 ## 7. v1 / api22（纠正旧记忆）
 
 - **旧错误说法**：「v1 无 OTA、只 adb」——**作废**。用户要求 v1 也要在线更新。
 - V1 包名 `com.lukice.pos.v4.api22`，产物前缀已有：`lukice_pos-api22-5.0-*`，code 轨 **v1xxxxxx**（与 51 分轨；数字地板 **61000000**；作废 52）。
 - **禁止**让 V1 用 ABI=v7a 就走 `platform=p9`（会扫到普通 P9 包，包名不同装不上/装错）。须独立 `platform=api22`（或按 applicationId 识别）。
-- 方案与待办见 `ota-update-lines.mdc` / `ota-upload-paths.mdc` 的 v1 节；**改代码前先按用户选定方案实施**。
+- 打 APK 走 `merchant/` + `pack_upload/release_api22_50.sh`（**会 pin 2.2**）；上传 5.0 夹 + 前缀 api22。总表 `pack-all-lines.mdc`。

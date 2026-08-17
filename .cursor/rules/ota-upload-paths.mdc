@@ -1,64 +1,16 @@
 ---
-description: 2.0/4.0/5.0/v1 发版上传路径与鉴权（禁止再猜）
+description: 发版上传已迁到各线 pack_upload（本文件只指路）
 alwaysApply: true
 ---
 
-# 商户发版上传 — 按线固定路径（2026-08-16 踩坑定稿）
+# 上传 — 只走各线 pack_upload
 
-**禁止**每次临时试 SA / 裸 `gcloud auth print-access-token` 上传 Drive——会反复浪费时间。
+不要再按本文件逐步试 SA / gcloud Drive。各线自己的脚本和夹 ID 在：
 
-## 鉴权事实（记死）
+| 线 | 目录 |
+|----|------|
+| **2.0** | `LukicePOS/02_merchant_2.0/pack_upload/`（clasp → `1llIUoX…`） |
+| **4.0** | `LukicePOS/04_merchant_4.0_and_5.0/pack_upload/`（clasp → `1gWAQrQ3…`） |
+| **5.0 / v1** | `apps_script_5.0/pack_upload/`（GCS + `import50Releases` → `1fp5apD…`） |
 
-| 凭据 | Drive 写 4.0 夹 `1gWAQrQ3…` | Drive 写 5.0 夹 | GCS `lukice-pos-releases-5-0` |
-|------|-----------------------------|-----------------|------------------------------|
-| `server/secrets/sheets-sa.json`（SA） | **否**（可读夹名，create 报 `insufficientParentPermissions`） | 常无配额/不靠谱 | 视项目 IAM |
-| 默认 `gcloud auth` token | **否**（无 `drive` scope，只有 cloud-platform） | 否 | **可以** `gcloud storage cp` |
-| `~/.clasprc.json` 用户 OAuth（clasp） | **可以**（含 `drive.file`） | 可以 | — |
-| `gcloud auth` + 显式 Drive scope / `upload_drive_releases_50_user.mjs` | 可以（若已 login 含 drive） | **首选用户直传** | — |
-| 5.0 Web App `import50Releases`（GAS `DriveApp`） | **禁止**（只会进 5.0 夹） | **标准路径** | 先公网可读 GCS URL |
-
-## 各线上传标准路径
-
-### 5.0（标准自动化）
-
-1. 打包：`TARGET=p9|phone bash apps_script_5.0/server/scripts/release_android_50.sh`（内含 pin Kotlin）
-2. 脚本已做：`gcloud storage cp` → `gs://lukice-pos-releases-5-0/<name>`  
-3. 再 POST 5.0 Web App：`action=import50Releases` + `serverSecret` + `files:[{url,name}]`  
-4. 落点：**仅** `LukicePOS-Releases-5.0` / `1fp5apD_5WBrOrNBvlUqZC0KSsldo3g3A`  
-5. 备用：`upload_drive_releases_50_user.mjs`（用户 gcloud OAuth 直传 5.0 夹）
-
-### 4.0（无 import50；勿走 5.0 GAS）
-
-1. 打包：`tool/build_android_release.sh`（手机）或 `tool/build_p9.sh`（P9）  
-2. **上传（已验证可行）**：用 **clasp 用户 token**（`~/.clasprc.json` refresh → access）+ Drive API  
-   写入父夹 **`1gWAQrQ3K_WQZQ0s_2Yh0KB9DwILk5jrU`**（`LukicePOS-Releases-p9-4.0`）  
-3. 文件名必须：`lukice_pos-android-4.0-…` 或 `lukice_pos-p9-4.0-…`  
-4. **禁止**：SA 直写 4.0 夹；禁止 `import50Releases`（会进 5.0）；禁止默认 gcloud token 调 Drive  
-5. 可选中转：APK 可先 `gcloud storage cp` 到 GCS（cloud-platform 够用），但 **最终进 4.0 夹仍须 clasp/用户 Drive**，不能靠 5.0 import  
-6. 验 OTA：POST 4.0 Web App `AKfycbw5h55…`，`action=getAppUpdate`，`platform=android|p9`（curl 须 follow redirect 到 `script.googleusercontent.com`）
-
-### 2.0
-
-1. 打包：`Desktop/lukice_pos/lukice_pos_p9/tool/build_p9.sh`  
-2. 上传：用户/clasp Drive → **`1llIUoX1eES6-3kln1k1HTau7kXJyQUeU`**（`LukicePOS-Releases-2.0`）  
-3. 前缀：`lukice_pos-p9-2.0-*`（与 4.0/5.0 同：SA/裸 gcloud 不要赌）
-
-### v1 / api22（要 OTA；旧「仅 adb」作废）
-
-1. 产物：`lukice_pos-api22-5.0-{versionCode}.apk`，code 轨 **v1xxxxxx**（与 51 分轨；数字地板 **61000000**）
-2. 落点（推荐）：与 5.0 **同一夹** `LukicePOS-Releases-5.0`（`1fp5apD…`），靠**前缀**隔离；不要丢进 4.0 夹
-3. 上传：用户/clasp OAuth，或修 `upload_api22_drive_50.mjs` 用 clasp token（勿依赖无 drive scope 的裸 gcloud）；也可 GCS 公网 URL + GAS 拉进 5.0 夹（须带正确 **api22 文件名**）
-4. 客户端必须报 `platform=api22`（按包名识别）；GAS `resolveUpdateChannel_` 须认 api22 前缀
-5. `setup_v1_device.sh` = 首次/救砖，不是唯一升级手段
-
-## 一句话口令
-
-| 线 | 怎么上传 |
-|----|----------|
-| **5.0** | `release_android_50.sh` = GCS + `import50Releases` |
-| **4.0** | clasp/`drive.file` 用户 OAuth → 夹 `1gWAQrQ3…` |
-| **2.0** | 用户/clasp OAuth → 夹 `1llIUoX…` |
-| **v1** | api22 APK → **5.0 夹** + 前缀 `lukice_pos-api22-5.0-*`（用户/clasp；客户端 platform=api22） |
-
-夹 ID / 前缀 / Web App 总表见 `ota-update-lines.mdc`。  
-踩坑总表见 `lessons-2026-08-16.mdc`。
+禁止：`import50Releases` 喂 2.0/4.0；SA 写 4.0 夹；裸 gcloud token 调 Drive。

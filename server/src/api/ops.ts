@@ -24,8 +24,40 @@ import {
   deviceShopJoinSql,
   shopBillingLateral,
 } from '../ops/shopBillingSql';
+import { buildErrorExport } from '../ops/errorExport';
 
 export const opsRouter = Router();
+
+function readServerSecret(req: Request): string {
+  const header = req.headers['x-lukice-server-secret'];
+  if (typeof header === 'string' && header.trim()) {
+    return header.trim();
+  }
+  return '';
+}
+
+/** Local Mac/Ubuntu pull: same secret as GAS write bridge. */
+function requireServerSecret(req: Request): void {
+  const expected = config.gas.sharedSecret.trim();
+  if (!expected) {
+    throw HttpError.internal('GAS_SERVER_SHARED_SECRET not configured');
+  }
+  if (readServerSecret(req) !== expected) {
+    throw HttpError.unauthorized('invalid server secret');
+  }
+}
+
+opsRouter.get('/ops/errors/export', async (req, res, next) => {
+  try {
+    requireServerSecret(req);
+    const days = Number(req.query.days ?? 14) || 14;
+    const limit = Number(req.query.limit ?? 200) || 200;
+    const payload = await buildErrorExport({ days, limit });
+    res.json({ ok: true, ...payload });
+  } catch (err) {
+    next(err);
+  }
+});
 
 opsRouter.get('/ops/alerts', requireAdmin(), async (_req, res, next) => {
   try {

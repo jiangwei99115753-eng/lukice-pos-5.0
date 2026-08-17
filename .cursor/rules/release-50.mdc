@@ -1,0 +1,19 @@
+---
+description: 5.0 发版只走 pack_upload（本文件只指路）
+alwaysApply: true
+---
+
+# 5.0 发版
+
+只走 **`apps_script_5.0/pack_upload/README.md`**。
+
+```bash
+cd apps_script_5.0/pack_upload
+TARGET=p9 bash release_android_50.sh
+TARGET=phone bash release_android_50.sh
+```
+
+v1：同目录 `release_api22_50.sh`，客户端 `platform=api22`。  
+不要用 `server/scripts/release_android_50.sh`（已迁走）。  
+不要用 4.0 `lib/` 或 `merchant/tool/build_p9.sh` 发 5.0。  
+OTA 夹 / 前缀：`ota-update-lines.mdc`。

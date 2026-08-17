@@ -26,6 +26,12 @@ export class HttpError extends Error {
   static conflict(message: string): HttpError {
     return new HttpError(409, 'conflict', message);
   }
+  static tooMany(message = 'Too many requests'): HttpError {
+    return new HttpError(429, 'too_many_requests', message);
+  }
+  static internal(message = 'Internal server error', detail?: unknown): HttpError {
+    return new HttpError(500, 'internal', message, detail);
+  }
   static upstream(message: string, detail?: unknown): HttpError {
     return new HttpError(502, 'upstream_error', message, detail);
   }

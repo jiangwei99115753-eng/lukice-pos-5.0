@@ -1,0 +1,45 @@
+---
+description: 5.0 Server 现网地址 + 本地先改再上传 VM（必守）
+alwaysApply: true
+---
+
+# 5.0 Server 现网与部署流程
+
+## 现网地址（记死）
+
+| 项 | 值 |
+|---|---|
+| **GCP 实例** | `lukice-wa-bridge` · `asia-southeast1-b` |
+| **公网 IP** | **`34.143.144.52`** |
+| **5.0 Server** | `:8090` · systemd `lukice-pos-server` · `/opt/lukice/server` |
+| **WhatsApp 桥** | `:8080` · systemd `lukice-wa-bridge` · **勿 logout** |
+| **管理端 / GAS 指向** | `http://34.143.144.52:8090` |
+| **SSH** | `gcloud compute ssh lukice-wa-bridge --zone=asia-southeast1-b` |
+
+**已停用（勿用）：** `lukice-pos-server` · `136.85.91.142` — 非 5.0 现网，用户已关停。
+
+## 硬规则：本地先改，再上传
+
+1. **唯一源码真源 = Mac 本仓库 `apps_script_5.0/server/`**；禁止只在 VM 上改而不回写本地。
+2. 部署前 Mac 上 **`npm run build` 必须 0 error**；缺文件先从 VM 拉回 `src` 对齐，再改、再 build。
+3. **禁止** scp 不完整或 build 失败的 `dist/` 到 VM（会导致 8090 crash 循环）。
+4. 上传路径：`server/dist` + 必要 `src`/`db` → `/opt/lukice/server/`，然后 `sudo systemctl restart lukice-pos-server`。
+5. 验证：`curl http://127.0.0.1:8090/healthz`（VM 内）及 `http://34.143.144.52:8090/healthz`（外网）。
+6. **不要动 8080 WA 桥**；Server 部署与 WA 分离。
+7. 未用户点头前不 scp / 不 restart；点头后仍须走上述本地 build 流程。
+
+## 标准命令
+
+```bash
+# 本地
+cd apps_script_5.0/server && npm run build
+
+# 上传（build 通过后）
+gcloud compute scp --recurse server/dist server/src server/db \
+  lukice-wa-bridge:/opt/lukice/server/ --zone=asia-southeast1-b
+
+gcloud compute ssh lukice-wa-bridge --zone=asia-southeast1-b \
+  --command="sudo systemctl restart lukice-pos-server && curl -sS http://127.0.0.1:8090/healthz"
+```
+
+详见 `docs/5.0_HANDOFF.md` · `docs/SERVER_ERRORS_AND_FIXES.md` §8.5。
