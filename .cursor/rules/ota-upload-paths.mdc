@@ -10,7 +10,8 @@ alwaysApply: true
 | 线 | 目录 |
 |----|------|
 | **2.0** | `LukicePOS/02_merchant_2.0/pack_upload/`（clasp → `1llIUoX…`） |
-| **4.0** | `LukicePOS/04_merchant_4.0_and_5.0/pack_upload/`（clasp → `1gWAQrQ3…`） |
-| **5.0 / v1** | `apps_script_5.0/pack_upload/`（GCS + `import50Releases` → `1fp5apD…`） |
+| **4.0** | `LukicePOS/04_merchant_4.0/pack_upload/`（clasp → `1gWAQrQ3…`） |
+| **5.0** | `LukicePOS/05_merchant_5.0/pack_upload/`（GCS + `import50Releases` → `1fp5apD…`） |
+| **v1** | `LukicePOS/07_merchant_v1/pack_upload/`（GCS + `import50Releases` → 同 5.0 夹 `1fp5apD…`，前缀 api22） |
 
 禁止：`import50Releases` 喂 2.0/4.0；SA 写 4.0 夹；裸 gcloud token 调 Drive。

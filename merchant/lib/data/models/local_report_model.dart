@@ -17,6 +17,34 @@ class PaymentBreakdownModel extends PaymentBreakdownEntity {
   }
 }
 
+class TechnicianReportModel extends TechnicianReportEntity {
+  const TechnicianReportModel({
+    required super.techNo,
+    required super.techName,
+    required super.turnCount,
+    required super.requestCount,
+    required super.refundCount,
+    required super.totalServiceAmount,
+    required super.totalCommission,
+    required super.refundCommission,
+    required super.advanceAmount,
+  });
+
+  TechnicianReportEntity toEntity() {
+    return TechnicianReportEntity(
+      techNo: techNo,
+      techName: techName,
+      turnCount: turnCount,
+      requestCount: requestCount,
+      refundCount: refundCount,
+      totalServiceAmount: totalServiceAmount,
+      totalCommission: totalCommission,
+      refundCommission: refundCommission,
+      advanceAmount: advanceAmount,
+    );
+  }
+}
+
 class LocalReportModel extends LocalReportEntity {
   const LocalReportModel({
     required super.period,
@@ -30,6 +58,7 @@ class LocalReportModel extends LocalReportEntity {
     required super.expenseTotal,
     required super.salePayments,
     required super.expensePayments,
+    super.technicianReports = const [],
   });
 
   LocalReportEntity toEntity() {
@@ -45,6 +74,7 @@ class LocalReportModel extends LocalReportEntity {
       expenseTotal: expenseTotal,
       salePayments: salePayments,
       expensePayments: expensePayments,
+      technicianReports: technicianReports,
     );
   }
 

@@ -41,10 +41,33 @@ class PosNotifier extends AutoDisposeNotifier<PosState> {
     state = state.copyWith(searchQuery: query.trim().toLowerCase());
   }
 
-  void addProduct(ProductEntity product) {
-    final existingIndex = state.items.indexWhere((item) => item.product.id == product.id);
+  void addProduct(
+    ProductEntity product, {
+    String? techNo,
+    String? techName,
+    double? commissionAmount,
+    String? serviceType,
+  }) {
+    final existingIndex = state.items.indexWhere(
+      (item) =>
+          item.product.id == product.id &&
+          item.techNo == techNo &&
+          item.serviceType == serviceType,
+    );
     if (existingIndex < 0) {
-      state = state.copyWith(items: [...state.items, CartItemEntity(product: product, quantity: 1)]);
+      state = state.copyWith(
+        items: [
+          ...state.items,
+          CartItemEntity(
+            product: product,
+            quantity: 1,
+            techNo: techNo,
+            techName: techName,
+            commissionAmount: commissionAmount,
+            serviceType: serviceType,
+          ),
+        ],
+      );
       return;
     }
 

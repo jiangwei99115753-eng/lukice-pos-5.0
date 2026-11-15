@@ -1,9 +1,6 @@
 import '../../core/common/result.dart';
-import '../entities/expense_entity.dart';
 import '../entities/sale_entity.dart';
-import '../repositories/expense_repository.dart';
 import '../repositories/sales_repository.dart';
-import 'params/create_expense_params.dart';
 import 'params/create_sale_params.dart';
 import 'params/ledger_query_params.dart';
 import 'params/no_param.dart';

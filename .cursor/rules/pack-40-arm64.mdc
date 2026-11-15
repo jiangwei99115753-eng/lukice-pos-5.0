@@ -10,7 +10,7 @@ alwaysApply: true
 
 | 项 | 必须 |
 |----|------|
-| 入口 | `04_merchant_4.0_and_5.0/pack_upload/` → `bash pack.sh` |
+| 入口 | `04_merchant_4.0/pack_upload/` → `bash pack.sh` |
 | ABI | **android-arm64** |
 | 前缀 | **`lukice_pos-android-4.0-*`** |
 | OTA platform | **`android`** |

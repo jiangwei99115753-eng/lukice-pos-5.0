@@ -12,6 +12,10 @@ class SaleItemModel extends SaleItemEntity {
     super.requiresSettlement,
     super.supplierName,
     super.supplierCost,
+    super.techNo,
+    super.techName,
+    super.commissionAmount,
+    super.serviceType,
   });
 
   factory SaleItemModel.fromJson(Map<String, dynamic> json) {
@@ -26,6 +30,10 @@ class SaleItemModel extends SaleItemEntity {
       requiresSettlement: _asBool(json['requiresSettlement']),
       supplierName: _optionalString(json['supplierName']),
       supplierCost: _optionalDouble(json['supplierCost']),
+      techNo: _optionalString(json['techNo']),
+      techName: _optionalString(json['techName']),
+      commissionAmount: _optionalDouble(json['commissionAmount']),
+      serviceType: _optionalString(json['serviceType']),
     );
   }
 
@@ -41,6 +49,10 @@ class SaleItemModel extends SaleItemEntity {
       requiresSettlement: entity.requiresSettlement,
       supplierName: entity.supplierName,
       supplierCost: entity.supplierCost,
+      techNo: entity.techNo,
+      techName: entity.techName,
+      commissionAmount: entity.commissionAmount,
+      serviceType: entity.serviceType,
     );
   }
 
@@ -56,6 +68,10 @@ class SaleItemModel extends SaleItemEntity {
       'requiresSettlement': requiresSettlement,
       'supplierName': supplierName,
       'supplierCost': supplierCost,
+      'techNo': techNo,
+      'techName': techName,
+      'commissionAmount': commissionAmount,
+      'serviceType': serviceType,
     };
   }
 

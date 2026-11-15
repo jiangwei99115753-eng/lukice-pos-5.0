@@ -19,8 +19,10 @@ import '../../providers/menu/menu_state.dart';
 import '../../providers/pos/pos_chrome_provider.dart';
 import '../../providers/pos/pos_notifier.dart';
 import '../../providers/pos/pos_state.dart';
+import '../../providers/technician/technician_notifier.dart';
 import '../../widgets/product_image.dart';
 import 'components/checkout_dialog.dart';
+import 'components/technician_select_dialog.dart';
 
 class PosScreen extends ConsumerStatefulWidget {
   const PosScreen({super.key});
@@ -56,6 +58,30 @@ class _PosScreenState extends ConsumerState<PosScreen> {
     }
 
     return false;
+  }
+
+  Future<void> _handleProductTap(ProductEntity product) async {
+    final notifier = ref.read(posNotifierProvider.notifier);
+    final isMassage = product.id.toLowerCase().startsWith('p') ||
+        product.categoryId.toLowerCase().startsWith('p');
+    final techState = ref.read(technicianNotifierProvider);
+
+    if (isMassage && techState.activeTechnicians.isNotEmpty) {
+      final selected = await TechnicianSelectDialog.show(context, product: product);
+      if (selected == null) {
+        return;
+      }
+      notifier.addProduct(
+        product,
+        techNo: selected.techNo,
+        techName: selected.techName,
+        commissionAmount: selected.commissionAmount,
+        serviceType: selected.serviceType,
+      );
+      return;
+    }
+
+    notifier.toggleProduct(product);
   }
 
   @override
@@ -114,6 +140,7 @@ class _PosScreenState extends ConsumerState<PosScreen> {
                   menuState: menuState,
                   posState: posState,
                   notifier: posNotifier,
+                  onProductTap: _handleProductTap,
                 ),
               ),
               const SizedBox(width: AppSizes.padding),
@@ -188,6 +215,7 @@ class _PosScreenState extends ConsumerState<PosScreen> {
                   bottomPadding: minCartHeight + AppSizes.padding,
                   chromeVisible: chromeVisible,
                   onScrollNotification: _onProductScroll,
+                  onProductTap: _handleProductTap,
                 ),
               ),
             ],
@@ -373,11 +401,13 @@ class _ProductPanel extends StatelessWidget {
   final double bottomPadding;
   final bool chromeVisible;
   final bool Function(ScrollNotification notification)? onScrollNotification;
+  final void Function(ProductEntity product) onProductTap;
 
   const _ProductPanel({
     required this.menuState,
     required this.posState,
     required this.notifier,
+    required this.onProductTap,
     this.bottomPadding = 0,
     this.chromeVisible = true,
     this.onScrollNotification,
@@ -415,7 +445,7 @@ class _ProductPanel extends StatelessWidget {
                                   searchQuery: posState.searchQuery,
                                   onSearch: notifier.search,
                                   onSkuHit: (product) {
-                                    notifier.addProduct(product);
+                                    onProductTap(product);
                                     notifier.search('');
                                   },
                                 ),
@@ -445,7 +475,7 @@ class _ProductPanel extends StatelessWidget {
                         cartQuantities: {
                           for (final item in posState.items) item.product.id: item.quantity,
                         },
-                        onToggleProduct: notifier.toggleProduct,
+                        onToggleProduct: onProductTap,
                         onIncrease: notifier.increaseQuantity,
                         onDecrease: notifier.decreaseQuantity,
                         onCancel: notifier.removeProduct,
@@ -1339,6 +1369,15 @@ class _CartItemTile extends ConsumerWidget {
                     color: AppColors.brand,
                   ),
                 ),
+                if (item.techNo != null && item.techNo!.isNotEmpty)
+                  Text(
+                    '[${ref.watch(appStringsProvider).navTechnicians}: ${item.techNo} ${item.techName ?? ""}${item.serviceType == "request" ? " (${ref.watch(appStringsProvider).requestService})" : ""}]',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Theme.of(context).colorScheme.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
               ],
             ),
           ),

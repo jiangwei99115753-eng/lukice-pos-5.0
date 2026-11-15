@@ -17,6 +17,7 @@ import '../../data/datasources/interfaces/sales_datasource.dart';
 import '../../data/datasources/interfaces/settlement_datasource.dart';
 import '../../data/datasources/interfaces/sync_datasource.dart';
 import '../../data/datasources/local/auth_local_datasource_impl.dart';
+import '../../data/datasources/local/auth_secret_store.dart';
 import '../../data/datasources/local/expense_local_datasource_impl.dart';
 import '../../data/datasources/local/fx_exchange_local_datasource.dart';
 import '../../data/datasources/local/menu_local_datasource_impl.dart';
@@ -57,14 +58,23 @@ final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
   throw UnimplementedError('sharedPreferencesProvider must be overridden at startup.');
 });
 
+/// 0 = not Android. Overridden in [main] from device_info.
+final androidSdkIntProvider = Provider<int>((ref) => 0);
+
 final httpClientProvider = Provider<http.Client>((ref) {
   final client = http.Client();
   ref.onDispose(client.close);
   return client;
 });
 
-final secureStorageProvider = Provider<FlutterSecureStorage>((ref) {
-  return const FlutterSecureStorage();
+/// V1 (API 22) must not construct [FlutterSecureStorage] 10.x: native init
+/// loads `KeyGenParameterSpec$Builder` and the process dies on open.
+final authSecretStoreProvider = Provider<AuthSecretStore>((ref) {
+  final sdk = ref.read(androidSdkIntProvider);
+  if (sdk > 0 && sdk < 23) {
+    return PrefsAuthSecretStore(ref.read(sharedPreferencesProvider));
+  }
+  return FlutterAuthSecretStore(const FlutterSecureStorage());
 });
 
 final appsScriptApiClientProvider = Provider<AppsScriptApiClient>((ref) {
@@ -88,7 +98,7 @@ final deviceInfoServiceProvider = Provider<DeviceInfoService>((ref) {
 final authLocalDatasourceProvider = Provider<AuthLocalDatasource>((ref) {
   return AuthLocalDatasourceImpl(
     database: DatabaseService.instance.database,
-    secureStorage: ref.read(secureStorageProvider),
+    secureStorage: ref.read(authSecretStoreProvider),
   );
 });
 

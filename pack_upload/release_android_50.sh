@@ -4,9 +4,11 @@
 #   TARGET=phone  → arm64 lukice_pos-android-5.0-* → UPDATE_DRIVE_ANDROID_FILE_ID
 #   TARGET=both   → 同一 versionCode 连打两份（不要并行）
 #
-#   TARGET=p9 bash apps_script_5.0/pack_upload/release_android_50.sh
-#   TARGET=phone bash apps_script_5.0/pack_upload/release_android_50.sh
+#   TARGET=p9 bash LukicePOS/05_merchant_5.0/pack_upload/release_android_50.sh
+#   TARGET=phone bash LukicePOS/05_merchant_5.0/pack_upload/release_android_50.sh
 set -euo pipefail
+
+SCRIPT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/release_android_50.sh"
 
 # shellcheck source=constants.sh
 source "$(cd "$(dirname "$0")" && pwd)/constants.sh"
@@ -16,8 +18,8 @@ TRACKER="$TRACKER_MERCHANT"
 TARGET="${TARGET:-}"
 if [[ "$TARGET" == "both" ]]; then
   read -r BUILD_NAME BUILD_NUMBER < <(python3 "$PACK/next_version_50.py" "$TRACKER" --write)
-  TARGET=p9 BUILD_NAME="$BUILD_NAME" BUILD_NUMBER="$BUILD_NUMBER" "$0"
-  TARGET=phone BUILD_NAME="$BUILD_NAME" BUILD_NUMBER="$BUILD_NUMBER" "$0"
+  TARGET=p9 BUILD_NAME="$BUILD_NAME" BUILD_NUMBER="$BUILD_NUMBER" bash "$SCRIPT"
+  TARGET=phone BUILD_NAME="$BUILD_NAME" BUILD_NUMBER="$BUILD_NUMBER" bash "$SCRIPT"
   exit 0
 fi
 
@@ -29,14 +31,12 @@ case "$TARGET" in
   p9|arm|v7a)
     CHANNEL=p9
     ABI_PLATFORM=android-arm
-    SRC_APK=app-armeabi-v7a-release.apk
     PREFIX=lukice_pos-p9-5.0
     ENV_KEY=UPDATE_DRIVE_P9_FILE_ID
     ;;
   phone|android|arm64|v8a)
     CHANNEL=android
     ABI_PLATFORM=android-arm64
-    SRC_APK=app-arm64-v8a-release.apk
     PREFIX=lukice_pos-android-5.0
     ENV_KEY=UPDATE_DRIVE_ANDROID_FILE_ID
     ;;
@@ -50,7 +50,9 @@ if [[ -z "${JAVA_HOME:-}" ]]; then
   JDK_ROOT="$(cd "$WS/.." && pwd)"
   for cand in \
     "$JDK_ROOT/.jdk17/jdk-17.0.20+8/Contents/Home" \
-    "$JDK_ROOT/.jdk17"/jdk-17*/Contents/Home; do
+    "$JDK_ROOT/.jdk17"/jdk-17*/Contents/Home \
+    "$HOME/Downloads/lukice_pos/.jdk17/jdk-17.0.20+8/Contents/Home" \
+    "$HOME/Downloads/lukice_pos/.jdk17"/jdk-17*/Contents/Home; do
     if [[ -x "${cand}/bin/java" ]]; then
       export JAVA_HOME="$cand"
       break
@@ -70,18 +72,60 @@ if [[ "$APPS_SCRIPT_URL" == *AKfycbw5h55* || "$APPS_SCRIPT_URL" == *AKfycbxgrs97
 fi
 
 echo "Building merchant ${CHANNEL} ${ABI_PLATFORM} ${BUILD_NAME}+${BUILD_NUMBER}"
-flutter build apk --release --split-per-abi --target-platform "$ABI_PLATFORM" \
+# 禁止 --split-per-abi：Flutter 对 armeabi-v7a 做 versionCodeOverride=1000+BUILD_NUMBER，
+# 包内/manifest 与文件名差 1000，会污染 next_version_50 扫描（2026-11-16：512611150→512612150）。
+flutter build apk --release --target-platform "$ABI_PLATFORM" \
   --build-name="$BUILD_NAME" \
   --build-number="$BUILD_NUMBER" \
   --dart-define=APPS_SCRIPT_URL="$APPS_SCRIPT_URL" \
   --dart-define=RELEASE_LINE=5.0
 
-SRC="$MERCHANT/build/app/outputs/flutter-apk/$SRC_APK"
-test -f "$SRC"
-NAME="${PREFIX}-${BUILD_NAME}_${BUILD_NUMBER}.apk"
 APK_DIR="$MERCHANT/build/app/outputs/flutter-apk"
+SRC=""
+for cand in \
+  "$APK_DIR/app-release.apk" \
+  "$APK_DIR/app-armeabi-v7a-release.apk" \
+  "$APK_DIR/app-arm64-v8a-release.apk"; do
+  if [[ -f "$cand" ]]; then
+    SRC="$cand"
+    break
+  fi
+done
+if [[ -z "$SRC" ]]; then
+  echo "refuse: no release apk under $APK_DIR (expected app-release.apk)" >&2
+  exit 1
+fi
+
+AAPT=""
+for cand in \
+  ${ANDROID_HOME:+"$ANDROID_HOME"/build-tools/*/aapt} \
+  /usr/local/share/android-commandlinetools/build-tools/*/aapt \
+  "$HOME/Library/Android/sdk/build-tools"/*/aapt \
+  "$HOME/Downloads/lukice_pos/.android-sdk/build-tools"/*/aapt; do
+  if [[ -x "$cand" ]]; then
+    AAPT="$cand"
+    break
+  fi
+done
+if [[ -z "$AAPT" ]]; then
+  echo "refuse: aapt not found; cannot verify versionCode == BUILD_NUMBER" >&2
+  exit 1
+fi
+AAPT_CODE="$("$AAPT" dump badging "$SRC" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" | head -1)"
+AAPT_NAME="$("$AAPT" dump badging "$SRC" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p" | head -1)"
+if [[ "$AAPT_CODE" != "$BUILD_NUMBER" ]]; then
+  echo "refuse: aapt versionCode=$AAPT_CODE != BUILD_NUMBER=$BUILD_NUMBER (split-abi drift?)" >&2
+  exit 1
+fi
+if [[ "$AAPT_NAME" != "$BUILD_NAME" ]]; then
+  echo "refuse: aapt versionName=$AAPT_NAME != BUILD_NAME=$BUILD_NAME" >&2
+  exit 1
+fi
+
+NAME="${PREFIX}-${BUILD_NAME}_${BUILD_NUMBER}.apk"
 cp -f "$SRC" "$APK_DIR/$NAME"
 cp -f "$SRC" "$APK_DIR/${PREFIX}-${BUILD_NUMBER}.apk"
+# 成品只放 pack_upload/apk/，不要拷桌面。
 mkdir -p "$APK_OUT"
 cp -f "$SRC" "$APK_OUT/$NAME"
 cp -f "$SRC" "$APK_OUT/${PREFIX}-${BUILD_NUMBER}.apk"
@@ -144,5 +188,6 @@ fi
 mkdir -p "$WS/releases"
 echo "DONE"
 echo "  apk: $APK_DIR/$NAME"
+echo "  keep: $APK_OUT/$NAME"
 echo "  drive: https://drive.google.com/file/d/${FILE_ID}/view"
 echo "  channel: $CHANNEL  getAppUpdate platform=$CHANNEL"

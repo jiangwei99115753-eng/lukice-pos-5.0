@@ -24,7 +24,7 @@ const CONFIG = Object.freeze({
   APPROVAL_MARKER: '***', // Devices.approvalMarker 批准 & Devices.unlockMarker 解锁
   HASH_ROUNDS: 5000,
   // Bump when Menu/getMenu contract changes — check via action=health
-  CODE_REVISION: '2026-08-09-5.0-split-abi',
+  CODE_REVISION: '2026-08-19-5.0-ledger-lock',
   /** 5.0 独立新表（无脚本属性时回退，避免再绑 4.0 现网表） */
   DEFAULT_SPREADSHEET_ID: '1RG6kucN03ackBblT-rlyz3FF2S6AmoGh3VRYWFYXCGc',
   LIVE_40_SPREADSHEET_ID: '1WCWwDtUL2ml2wHSadTnTZocWWR3mJirs90eF5MgJCc0',
@@ -144,6 +144,7 @@ const DEVICES_HEADERS = [
   'machineNo',
   'isPrimaryDevice',
   'installId',
+  'machineRole',
   'failCount',
   'lastPhone',
   'lockStatus',
@@ -620,8 +621,12 @@ function routeAction_(payload) {
       throw new Error('01006');
     case 'uploadSale':
       return uploadSale_(payload);
+    case 'uploadSalesBatch':
+      return uploadSalesBatch_(payload);
     case 'uploadExpense':
       return uploadExpense_(payload);
+    case 'uploadExpensesBatch':
+      return uploadExpensesBatch_(payload);
     case 'uploadFxExchange':
       return uploadFxExchange_(payload);
     case 'listOpenSettlements':
@@ -989,9 +994,9 @@ function authenticate_(payload) {
     clearDeviceAuthFailures_(device.id);
     saveUserUiLocale_(user.id, payload.uiLocale);
 
-    let deviceRecord = findDevice_(user.id, device.id);
+    let deviceRecord = adoptDeviceFingerprint_(user, device, p9Ok);
     if (deviceRecord && consumeApprovalMarker_(deviceRecord)) {
-      deviceRecord = findDevice_(user.id, device.id);
+      deviceRecord = findDevice_(user.id, device.id) || deviceRecord;
     }
 
     if (deviceRecord && deviceRecord.deviceStatus === 'approved') {
@@ -1822,9 +1827,7 @@ function getMenu_(payload) {
 
   const allowedProducts = catalog.products.filter(product => userAllowsMenuCode_(user, product.id));
   const allowedCategoryIds = new Set(
-    allowedProducts
-      .map(product => product.categoryId)
-      .filter(id => id && userAllowsMenuCode_(user, id)),
+    allowedProducts.map(product => product.categoryId).filter(Boolean),
   );
   catalog.categories.forEach(category => {
     if (userAllowsMenuCode_(user, category.id)) {
@@ -1833,12 +1836,8 @@ function getMenu_(payload) {
   });
   const categories = catalog.categories.filter(category => allowedCategoryIds.has(category.id));
 
-  const allowedGroupIds = new Set(categories.map(category => category.groupId).filter(Boolean));
-  catalog.groups.forEach(group => {
-    if (userAllowsMenuCode_(user, group.id)) {
-      allowedGroupIds.add(group.id);
-    }
-  });
+  // L1 group letter (j = restaurant POS type) is a parent, not a Sheet grant.
+  const allowedGroupIds = menuParentGroupIds_(user, catalog);
   const groups = catalog.groups.filter(group => allowedGroupIds.has(group.id));
   const groupIds = new Set(groups.map(group => group.id));
   const categoryIds = new Set(
@@ -1849,7 +1848,6 @@ function getMenu_(payload) {
   const menuRows = readRecords_(CONFIG.USER_MENU_SHEET).filter(
     record => record.userId === user.id && groupIds.has(record.groupId),
   );
-  const preferences = menuRows.filter(record => isTrue_(record.selected)).map(record => record.groupId);
   const groupSalesQuantities = {};
   menuRows.forEach(record => {
     groupSalesQuantities[record.groupId] = numberValue_(record.salesQuantity, 0);
@@ -1861,7 +1859,7 @@ function getMenu_(payload) {
     groups,
     categories: categories.filter(category => groupIds.has(category.groupId)),
     products,
-    selectedGroupIds: [...new Set(preferences)],
+    selectedGroupIds: [],
     groupSalesQuantities,
     allowedMenuPrefixes: parseMenuPrefixes_(user.allowedMenuPrefixes),
   };
@@ -1897,9 +1895,7 @@ function saveMenuPreferences_(payload) {
     }
 
     const catalog = normalizeMenuSheet_({ bumpVersion: false, writeBack: false });
-    const activeGroupIds = new Set(
-      catalog.groups.map(group => group.id).filter(groupId => userAllowsMenuCode_(targetUser, groupId)),
-    );
+    const activeGroupIds = menuParentGroupIds_(targetUser, catalog);
     const groupIds = [...new Set(payload.groupIds.map(value => String(value).trim()).filter(Boolean))];
     if (groupIds.some(groupId => !activeGroupIds.has(groupId))) {
       throw new Error('00402');
@@ -1932,6 +1928,187 @@ function saveMenuPreferences_(payload) {
   });
 }
 
+function commitSaleUpload_(actor, session, sale, payload) {
+  if (!sale || typeof sale !== 'object') {
+    throw new Error('00304');
+  }
+
+  const id = requireString_(sale.id, '销售记录缺少 UUID。');
+  const existing = findSaleRow_(function (row) {
+    return row.id === id;
+  });
+  if (existing) {
+    return {
+      id,
+      duplicate: true,
+      uploadedAt: toBusinessDateTime_(existing.uploadedAt || nowIso_()),
+    };
+  }
+
+  const eventType = sale.eventType === 'refund' ? 'refund' : 'sale';
+  const userId = requireString_(sale.userId, '销售记录缺少用户。');
+  const deviceId = requireString_(sale.deviceId, '销售记录缺少设备。');
+  if (userId !== actor.id || !session || deviceId !== session.deviceId) {
+    throw new Error('00305');
+  }
+  if (eventType === 'refund') {
+    const originalSaleId = requireString_(sale.originalSaleId, '退款记录缺少原销售 UUID。');
+    const originalSale = findSaleRow_(function (row) {
+      return row.id === originalSaleId && String(row.eventType || '') === 'sale' && row.userId === userId;
+    });
+    if (!originalSale) {
+      throw new Error('00306');
+    }
+    const existingRefund = findSaleRow_(function (row) {
+      return String(row.eventType || '') === 'refund' && row.originalSaleId === originalSaleId;
+    });
+    if (existingRefund) {
+      throw new Error('00307');
+    }
+    requireString_(sale.reason, '退款记录缺少退款原因。');
+  }
+  if (!Array.isArray(sale.items) || sale.items.length === 0) {
+    throw new Error('00308');
+  }
+
+  const items = sale.items.map(item => {
+    const quantity = positiveNumber_(item.quantity, '产品数量必须大于 0。');
+    const price = nonNegativeNumber_(item.price, '产品价格不能小于 0。');
+    const total = money_(quantity * price);
+    if (Math.abs(total - nonNegativeNumber_(item.total, '产品合计无效。')) > 0.02) {
+      throw new Error('00309');
+    }
+    const productId = String(item.productId || '').trim();
+    if (productId && !userAllowsMenuCode_(actor, productId)) {
+      throw new Error(`无权限销售产品 ${productId}。`);
+    }
+    return {
+      id: requireString_(item.id, '产品明细缺少 UUID。'),
+      productId,
+      service: requireString_(item.service, '产品明细缺少服务名称。'),
+      quantity,
+      price,
+      total,
+      note: String(item.note || ''),
+      requiresSettlement: item.requiresSettlement,
+      supplierName: item.supplierName,
+      supplierCost: item.supplierCost,
+    };
+  });
+  const calculatedSubtotal = money_(items.reduce((sum, item) => sum + item.total, 0));
+  const subtotal = nonNegativeNumber_(sale.subtotal, '订单小计无效。');
+  const discountType = String(sale.discountType || 'none');
+  if (!['none', 'fixed', 'percentage', 'final'].includes(discountType)) {
+    throw new Error(discountType === 'vip' ? '01006' : '00310');
+  }
+  const discountValue = nonNegativeNumber_(sale.discountValue, '折扣数值无效。');
+  const discount = nonNegativeNumber_(sale.discountAmount, '订单折扣无效。');
+  const total = nonNegativeNumber_(sale.total, '订单应付金额无效。');
+  const receivedAmount = nonNegativeNumber_(sale.receivedAmount, '订单实收金额无效。');
+  const changeAmount = nonNegativeNumber_(sale.changeAmount, '订单找零金额无效。');
+  const expectedDiscount = money_(
+    Math.min(
+      subtotal,
+      Math.max(
+        0,
+        discountType === 'none'
+          ? 0
+          : discountType === 'fixed'
+            ? discountValue
+            : discountType === 'percentage'
+              ? subtotal * discountValue / 100
+              : subtotal - discountValue,
+      ),
+    ),
+  );
+  if (discountType === 'percentage' && discountValue > 100) {
+    throw new Error('00311');
+  }
+  if (discountType === 'final' && discountValue > subtotal) {
+    throw new Error('00313');
+  }
+  if (
+    Math.abs(calculatedSubtotal - subtotal) > 0.02 ||
+    discount > subtotal ||
+    Math.abs(expectedDiscount - discount) > 0.02 ||
+    Math.abs(money_(subtotal - discount) - total) > 0.02 ||
+    receivedAmount < total ||
+    Math.abs(money_(receivedAmount - total) - changeAmount) > 0.02
+  ) {
+    throw new Error('00314');
+  }
+
+  const uploadedAt = nowIso_();
+  const createdAt = toBusinessDateTime_(requireString_(sale.createdAt, '销售记录缺少创建时间。'));
+  const orderNo = requireString_(sale.orderNo, '销售记录缺少订单号。');
+  const itemNames = items
+    .map(function (it) {
+      return String(it.service || '').trim();
+    })
+    .filter(Boolean)
+    .slice(0, 4)
+    .join(', ');
+  const saleTitle =
+    eventType === 'refund'
+      ? ('Refund ' + orderNo + (itemNames ? ' ' + itemNames : '')).trim()
+      : (orderNo + (itemNames ? ' ' + itemNames : '')).trim();
+  appendLedger_(eventType === 'refund' ? 'refund' : 'sale', {
+    id,
+    eventType,
+    originalSaleId: sale.originalSaleId || '',
+    deviceId,
+    userId,
+    localId: id,
+    orderNo,
+    itemsJson: JSON.stringify(items),
+    quantity: items.length,
+    subtotal,
+    discountType,
+    discountValue,
+    discount,
+    total,
+    paymentMethod: requireChoice_(sale.paymentMethod, ['Cash', 'Card', 'Transfer'], '付款方式无效。'),
+    receivedAmount,
+    changeAmount,
+    vipUserId: '',
+    vipNumber: sale.vipNumber || '',
+    note: sale.note || '',
+    reason: sale.reason || '',
+    createdBy: actor.displayName,
+    createdAt: createdAt,
+    uploadedAt: toBusinessDateTime_(uploadedAt),
+    machineNo: (findDevice_(userId, deviceId) || {}).machineNo || '',
+    isTest: isTestUpload_(actor, payload) ? 'TRUE' : '',
+    date: String(createdAt).substring(0, 10),
+    title: saleTitle,
+    income: eventType === 'refund' ? '' : total,
+    expense: eventType === 'refund' ? total : '',
+    recipient: actor.displayName,
+  });
+  updateUserMenuStatsFromSale_(userId, items, eventType === 'refund' ? -1 : 1);
+  bumpDailyUploadCount_(userId, deviceId);
+
+  const saleRow = {
+    id,
+    eventType,
+    orderNo: sale.orderNo,
+    userId,
+    deviceId,
+    createdAt: toBusinessDateTime_(requireString_(sale.createdAt, '销售记录缺少创建时间。')),
+  };
+  if (eventType === 'sale' && typeof createObligationsForSale_ === 'function') {
+    createObligationsForSale_(saleRow, items, actor);
+  } else if (
+    eventType === 'refund' &&
+    sale.originalSaleId &&
+    typeof closeObligationsForRefundedSale_ === 'function'
+  ) {
+    closeObligationsForRefundedSale_(sale.originalSaleId);
+  }
+
+  return { id, duplicate: false, uploadedAt: toBusinessDateTime_(uploadedAt) };
+}
+
 function uploadSale_(payload) {
   return withScriptLock_(() => {
     const token = requireString_(payload.token, '缺少登录会话。');
@@ -1942,186 +2119,129 @@ function uploadSale_(payload) {
     );
     assertBillingAllowsSale_(actor, session && session.deviceId);
     assertDailyUploadRoom_(actor.id, session && session.deviceId);
-    const sale = payload.sale;
-    if (!sale || typeof sale !== 'object') {
-      throw new Error('00304');
-    }
-
-    const id = requireString_(sale.id, '销售记录缺少 UUID。');
-    const existing = findSaleRow_(function (row) {
-      return row.id === id;
-    });
-    if (existing) {
-      return {
-        id,
-        duplicate: true,
-        uploadedAt: existing.uploadedAt,
-      };
-    }
-
-    const eventType = sale.eventType === 'refund' ? 'refund' : 'sale';
-    const userId = requireString_(sale.userId, '销售记录缺少用户。');
-    const deviceId = requireString_(sale.deviceId, '销售记录缺少设备。');
-    if (userId !== actor.id || !session || deviceId !== session.deviceId) {
-      throw new Error('00305');
-    }
-    if (eventType === 'refund') {
-      const originalSaleId = requireString_(sale.originalSaleId, '退款记录缺少原销售 UUID。');
-      const originalSale = findSaleRow_(function (row) {
-        return row.id === originalSaleId && String(row.eventType || '') === 'sale' && row.userId === userId;
-      });
-      if (!originalSale) {
-        throw new Error('00306');
-      }
-      const existingRefund = findSaleRow_(function (row) {
-        return String(row.eventType || '') === 'refund' && row.originalSaleId === originalSaleId;
-      });
-      if (existingRefund) {
-        throw new Error('00307');
-      }
-      requireString_(sale.reason, '退款记录缺少退款原因。');
-    }
-    if (!Array.isArray(sale.items) || sale.items.length === 0) {
-      throw new Error('00308');
-    }
-
-    const items = sale.items.map(item => {
-      const quantity = positiveNumber_(item.quantity, '产品数量必须大于 0。');
-      const price = nonNegativeNumber_(item.price, '产品价格不能小于 0。');
-      const total = money_(quantity * price);
-      if (Math.abs(total - nonNegativeNumber_(item.total, '产品合计无效。')) > 0.02) {
-        throw new Error('00309');
-      }
-      const productId = String(item.productId || '').trim();
-      if (productId && !userAllowsMenuCode_(actor, productId)) {
-        throw new Error(`无权限销售产品 ${productId}。`);
-      }
-      return {
-        id: requireString_(item.id, '产品明细缺少 UUID。'),
-        productId,
-        service: requireString_(item.service, '产品明细缺少服务名称。'),
-        quantity,
-        price,
-        total,
-        note: String(item.note || ''),
-        requiresSettlement: item.requiresSettlement,
-        supplierName: item.supplierName,
-        supplierCost: item.supplierCost,
-      };
-    });
-    const calculatedSubtotal = money_(items.reduce((sum, item) => sum + item.total, 0));
-    const subtotal = nonNegativeNumber_(sale.subtotal, '订单小计无效。');
-    const discountType = String(sale.discountType || 'none');
-    if (!['none', 'fixed', 'percentage', 'final'].includes(discountType)) {
-      throw new Error(discountType === 'vip' ? '01006' : '00310');
-    }
-    const discountValue = nonNegativeNumber_(sale.discountValue, '折扣数值无效。');
-    const discount = nonNegativeNumber_(sale.discountAmount, '订单折扣无效。');
-    const total = nonNegativeNumber_(sale.total, '订单应付金额无效。');
-    const receivedAmount = nonNegativeNumber_(sale.receivedAmount, '订单实收金额无效。');
-    const changeAmount = nonNegativeNumber_(sale.changeAmount, '订单找零金额无效。');
-    const expectedDiscount = money_(
-      Math.min(
-        subtotal,
-        Math.max(
-          0,
-          discountType === 'none'
-            ? 0
-            : discountType === 'fixed'
-              ? discountValue
-              : discountType === 'percentage'
-                ? subtotal * discountValue / 100
-                : subtotal - discountValue,
-        ),
-      ),
-    );
-    if (discountType === 'percentage' && discountValue > 100) {
-      throw new Error('00311');
-    }
-    if (discountType === 'final' && discountValue > subtotal) {
-      throw new Error('00313');
-    }
-    if (
-      Math.abs(calculatedSubtotal - subtotal) > 0.02 ||
-      discount > subtotal ||
-      Math.abs(expectedDiscount - discount) > 0.02 ||
-      Math.abs(money_(subtotal - discount) - total) > 0.02 ||
-      receivedAmount < total ||
-      Math.abs(money_(receivedAmount - total) - changeAmount) > 0.02
-    ) {
-      throw new Error('00314');
-    }
-
-    const uploadedAt = nowIso_();
-    const createdAt = toBusinessDateTime_(requireString_(sale.createdAt, '销售记录缺少创建时间。'));
-    const orderNo = requireString_(sale.orderNo, '销售记录缺少订单号。');
-    const itemNames = items
-      .map(function (it) {
-        return String(it.service || '').trim();
-      })
-      .filter(Boolean)
-      .slice(0, 4)
-      .join(', ');
-    const saleTitle =
-      eventType === 'refund'
-        ? ('Refund ' + orderNo + (itemNames ? ' ' + itemNames : '')).trim()
-        : (orderNo + (itemNames ? ' ' + itemNames : '')).trim();
-    appendLedger_(eventType === 'refund' ? 'refund' : 'sale', {
-      id,
-      eventType,
-      originalSaleId: sale.originalSaleId || '',
-      deviceId,
-      userId,
-      localId: id,
-      orderNo,
-      itemsJson: JSON.stringify(items),
-      quantity: items.length,
-      subtotal,
-      discountType,
-      discountValue,
-      discount,
-      total,
-      paymentMethod: requireChoice_(sale.paymentMethod, ['Cash', 'Card', 'Transfer'], '付款方式无效。'),
-      receivedAmount,
-      changeAmount,
-      vipUserId: '',
-      vipNumber: sale.vipNumber || '',
-      note: sale.note || '',
-      reason: sale.reason || '',
-      createdBy: actor.displayName,
-      createdAt: createdAt,
-      uploadedAt: toBusinessDateTime_(uploadedAt),
-      machineNo: (findDevice_(userId, deviceId) || {}).machineNo || '',
-      isTest: isTestUpload_(actor, payload) ? 'TRUE' : '',
-      date: String(createdAt).substring(0, 10),
-      title: saleTitle,
-      income: eventType === 'refund' ? '' : total,
-      expense: eventType === 'refund' ? total : '',
-      recipient: actor.displayName,
-    });
-    updateUserMenuStatsFromSale_(userId, items, eventType === 'refund' ? -1 : 1);
-    bumpDailyUploadCount_(userId, deviceId);
-
-    const saleRow = {
-      id,
-      eventType,
-      orderNo: sale.orderNo,
-      userId,
-      deviceId,
-      createdAt: toBusinessDateTime_(requireString_(sale.createdAt, '销售记录缺少创建时间。')),
-    };
-    if (eventType === 'sale' && typeof createObligationsForSale_ === 'function') {
-      createObligationsForSale_(saleRow, items, actor);
-    } else if (
-      eventType === 'refund' &&
-      sale.originalSaleId &&
-      typeof closeObligationsForRefundedSale_ === 'function'
-    ) {
-      closeObligationsForRefundedSale_(sale.originalSaleId);
-    }
-
-    return { id, duplicate: false, uploadedAt: toBusinessDateTime_(uploadedAt) };
+    return commitSaleUpload_(actor, session, payload.sale, payload);
   });
+}
+
+function uploadSalesBatch_(payload) {
+  return withScriptLock_(() => {
+    const token = requireString_(payload.token, '缺少登录会话。');
+    const actor = requireSessionUser_(token);
+    const session = findRecord_(
+      CONFIG.SESSIONS_SHEET,
+      row => row.tokenHash === sha256_(token) && !row.revokedAt,
+    );
+    const sales = Array.isArray(payload.sales) ? payload.sales : [];
+    if (sales.length === 0) {
+      return { results: [], uploaded: 0 };
+    }
+    if (sales.length > 20) {
+      throw new Error('单次最多上传 20 笔销售。');
+    }
+    assertBillingAllowsSale_(actor, session && session.deviceId);
+    assertDailyUploadRoom_(actor.id, session && session.deviceId);
+    const results = [];
+    let uploaded = 0;
+    for (let i = 0; i < sales.length; i++) {
+      try {
+        assertDailyUploadRoom_(actor.id, session && session.deviceId);
+        const one = commitSaleUpload_(actor, session, sales[i], payload);
+        results.push(one);
+        if (!one.duplicate) {
+          uploaded += 1;
+        }
+      } catch (err) {
+        const msg = err && err.message ? String(err.message) : String(err);
+        const saleId = sales[i] && sales[i].id != null ? String(sales[i].id) : '';
+        results.push({ id: saleId || undefined, error: msg });
+        if (msg === '00316') {
+          break;
+        }
+      }
+    }
+    return { results, uploaded };
+  });
+}
+
+function commitExpenseUpload_(actor, session, expense, payload) {
+  if (!expense || typeof expense !== 'object') {
+    throw new Error('00703');
+  }
+
+  const id = requireString_(expense.id, '支出记录缺少 UUID。');
+  const existing = findLedgerById_(id);
+  if (existing) {
+    return {
+      id,
+      duplicate: true,
+      uploadedAt: toBusinessDateTime_(existing.uploadedAt || nowIso_()),
+    };
+  }
+
+  const userId = requireString_(expense.userId, '支出记录缺少用户。');
+  const deviceId = requireString_(expense.deviceId, '支出记录缺少设备。');
+  if (userId !== actor.id || !session || deviceId !== session.deviceId) {
+    throw new Error('00704');
+  }
+  const date = requireString_(expense.date, '支出记录缺少日期。');
+  if (Number.isNaN(new Date(date).getTime())) {
+    throw new Error('00705');
+  }
+
+  const uploadedAt = nowIso_();
+  const expenseType = requireString_(expense.type, '支出记录缺少类型。');
+  const expenseCategory = expense.category || '';
+  const expenseAmount = positiveNumber_(expense.amount, '支出金额必须大于 0。');
+  const expenseCreatedAt = toBusinessDateTime_(requireString_(expense.createdAt, '支出记录缺少创建时间。'));
+  const ledgerKind = String(expense.kind || 'expense').trim().toLowerCase() === 'income' ? 'income' : 'expense';
+  const currency = String(expense.currency || 'LAK').trim().toUpperCase();
+  const allowed = { LAK: 1, CNY: 1, HKD: 1, USD: 1, USDT: 1, THB: 1 };
+  if (!allowed[currency]) {
+    throw new Error('币种无效。');
+  }
+
+  const fxCols = { usd: '', thb: '', cny: '', hkd: '', usdt: '' };
+  let incomeCol = '';
+  let expenseCol = '';
+  if (currency === 'LAK') {
+    if (ledgerKind === 'income') {
+      incomeCol = expenseAmount;
+    } else {
+      expenseCol = expenseAmount;
+    }
+  } else {
+    const key = currency.toLowerCase();
+    fxCols[key] = expenseAmount;
+  }
+
+  appendLedger_(ledgerKind, {
+    id,
+    deviceId,
+    userId,
+    date,
+    type: expenseType,
+    category: expenseCategory,
+    amount: expenseAmount,
+    paymentMethod: requireChoice_(expense.paymentMethod, ['Cash', 'Card', 'Transfer'], '付款方式无效。'),
+    note: expense.note || '',
+    createdBy: actor.displayName,
+    createdAt: expenseCreatedAt,
+    uploadedAt: toBusinessDateTime_(uploadedAt),
+    machineNo: (findDevice_(userId, deviceId) || {}).machineNo || '',
+    isTest: isTestUpload_(actor, payload) ? 'TRUE' : '',
+    title: String(expenseType + (expenseCategory ? ' ' + expenseCategory : '')).trim(),
+    income: incomeCol,
+    expense: expenseCol,
+    usd: fxCols.usd,
+    thb: fxCols.thb,
+    cny: fxCols.cny,
+    hkd: fxCols.hkd,
+    usdt: fxCols.usdt,
+    recipient: actor.displayName,
+  });
+  bumpDailyUploadCount_(userId, deviceId);
+
+  return { id, duplicate: false, uploadedAt: toBusinessDateTime_(uploadedAt) };
 }
 
 function uploadExpense_(payload) {
@@ -2134,85 +2254,47 @@ function uploadExpense_(payload) {
     );
     assertBillingAllowsSale_(actor, session && session.deviceId);
     assertDailyUploadRoom_(actor.id, session && session.deviceId);
-    const expense = payload.expense;
-    if (!expense || typeof expense !== 'object') {
-      throw new Error('00703');
-    }
+    return commitExpenseUpload_(actor, session, payload.expense, payload);
+  });
+}
 
-    const id = requireString_(expense.id, '支出记录缺少 UUID。');
-    const existing = findLedgerById_(id);
-    if (existing) {
-      return {
-        id,
-        duplicate: true,
-        uploadedAt: existing.uploadedAt,
-      };
+function uploadExpensesBatch_(payload) {
+  return withScriptLock_(() => {
+    const token = requireString_(payload.token, '缺少登录会话。');
+    const actor = requireSessionUser_(token);
+    const session = findRecord_(
+      CONFIG.SESSIONS_SHEET,
+      row => row.tokenHash === sha256_(token) && !row.revokedAt,
+    );
+    const expenses = Array.isArray(payload.expenses) ? payload.expenses : [];
+    if (expenses.length === 0) {
+      return { results: [], uploaded: 0 };
     }
-
-    const userId = requireString_(expense.userId, '支出记录缺少用户。');
-    const deviceId = requireString_(expense.deviceId, '支出记录缺少设备。');
-    if (userId !== actor.id || !session || deviceId !== session.deviceId) {
-      throw new Error('00704');
+    if (expenses.length > 20) {
+      throw new Error('单次最多上传 20 笔支出。');
     }
-    const date = requireString_(expense.date, '支出记录缺少日期。');
-    if (Number.isNaN(new Date(date).getTime())) {
-      throw new Error('00705');
-    }
-
-    const uploadedAt = nowIso_();
-    const expenseType = requireString_(expense.type, '支出记录缺少类型。');
-    const expenseCategory = expense.category || '';
-    const expenseAmount = positiveNumber_(expense.amount, '支出金额必须大于 0。');
-    const expenseCreatedAt = toBusinessDateTime_(requireString_(expense.createdAt, '支出记录缺少创建时间。'));
-    const ledgerKind = String(expense.kind || 'expense').trim().toLowerCase() === 'income' ? 'income' : 'expense';
-    const currency = String(expense.currency || 'LAK').trim().toUpperCase();
-    const allowed = { LAK: 1, CNY: 1, HKD: 1, USD: 1, USDT: 1, THB: 1 };
-    if (!allowed[currency]) {
-      throw new Error('币种无效。');
-    }
-
-    const fxCols = { usd: '', thb: '', cny: '', hkd: '', usdt: '' };
-    let incomeCol = '';
-    let expenseCol = '';
-    if (currency === 'LAK') {
-      if (ledgerKind === 'income') {
-        incomeCol = expenseAmount;
-      } else {
-        expenseCol = expenseAmount;
+    assertBillingAllowsSale_(actor, session && session.deviceId);
+    assertDailyUploadRoom_(actor.id, session && session.deviceId);
+    const results = [];
+    let uploaded = 0;
+    for (let i = 0; i < expenses.length; i++) {
+      try {
+        assertDailyUploadRoom_(actor.id, session && session.deviceId);
+        const one = commitExpenseUpload_(actor, session, expenses[i], payload);
+        results.push(one);
+        if (!one.duplicate) {
+          uploaded += 1;
+        }
+      } catch (err) {
+        const msg = err && err.message ? String(err.message) : String(err);
+        const expenseId = expenses[i] && expenses[i].id != null ? String(expenses[i].id) : '';
+        results.push({ id: expenseId || undefined, error: msg });
+        if (msg === '00316') {
+          break;
+        }
       }
-    } else {
-      const key = currency.toLowerCase();
-      fxCols[key] = expenseAmount;
     }
-
-    appendLedger_(ledgerKind, {
-      id,
-      deviceId,
-      userId,
-      date,
-      type: expenseType,
-      category: expenseCategory,
-      amount: expenseAmount,
-      paymentMethod: requireChoice_(expense.paymentMethod, ['Cash', 'Card', 'Transfer'], '付款方式无效。'),
-      note: expense.note || '',
-      createdBy: actor.displayName,
-      createdAt: expenseCreatedAt,
-      uploadedAt: toBusinessDateTime_(uploadedAt),
-      machineNo: (findDevice_(userId, deviceId) || {}).machineNo || '',
-      isTest: isTestUpload_(actor, payload) ? 'TRUE' : '',
-      title: String(expenseType + (expenseCategory ? ' ' + expenseCategory : '')).trim(),
-      income: incomeCol,
-      expense: expenseCol,
-      usd: fxCols.usd,
-      thb: fxCols.thb,
-      cny: fxCols.cny,
-      hkd: fxCols.hkd,
-      usdt: fxCols.usdt,
-      recipient: actor.displayName,
-    });
-    bumpDailyUploadCount_(userId, deviceId);
-
-    return { id, duplicate: false, uploadedAt: toBusinessDateTime_(uploadedAt) };
+    return { results, uploaded };
   });
 }
 
@@ -2662,6 +2744,7 @@ function upsertPendingDevice_(user, device, existing, p9Ok) {
   if (existing) {
     updateRecord_(CONFIG.DEVICES_SHEET, existing._row, {
       registrationId: existing.registrationId || Utilities.getUuid(),
+      installId: device.installId || existing.installId || '',
       platform: device.platform,
       manufacturer: device.manufacturer,
       model: device.model,
@@ -2679,6 +2762,7 @@ function upsertPendingDevice_(user, device, existing, p9Ok) {
     userId: user.id,
     phone: user.phone,
     deviceId: device.id,
+    installId: device.installId || '',
     registrationId: Utilities.getUuid(),
     platform: device.platform,
     manufacturer: device.manufacturer,
@@ -2767,6 +2851,9 @@ function consumeApprovalMarker_(record) {
 
   const device = {
     id: record.deviceId,
+    installId: record.installId || '',
+    platform: record.platform || '',
+    manufacturer: record.manufacturer || '',
     model: record.model || 'Unknown',
     operatingSystem: record.operatingSystem || 'Unknown',
     appVersion: record.appVersion || 'Unknown',
@@ -3469,6 +3556,7 @@ function getBuiltInSuperAdminPublicUser_() {
 
 function touchDevice_(record, device, p9Ok) {
   const patch = {
+    installId: device.installId || record.installId || '',
     platform: device.platform,
     manufacturer: device.manufacturer,
     model: device.model,
@@ -3567,6 +3655,164 @@ function findDevice_(userId, deviceId) {
   return findRecord_(CONFIG.DEVICES_SHEET, row => row.userId === userId && row.deviceId === deviceId);
 }
 
+function deviceHardwareKey_(platform, manufacturer, model) {
+  return [platform, manufacturer, model]
+    .map(function (v) {
+      return String(v || '')
+        .trim()
+        .toLowerCase();
+    })
+    .join('|');
+}
+
+function reusableDeviceRank_(row) {
+  var n = 0;
+  var st = String((row && row.deviceStatus) || '')
+    .trim()
+    .toLowerCase();
+  if (st === 'approved') n += 50;
+  else if (st === 'pending') n += 20;
+  else if (st === 'disabled' || st === 'locked') n += 10;
+  if (isTruthyFlag_(row && row.isPrimaryDevice)) n += 10;
+  return n;
+}
+
+function pickReusableDeviceRow_(rows) {
+  if (!rows || !rows.length) return null;
+  return rows.slice().sort(function (a, b) {
+    return reusableDeviceRank_(b) - reusableDeviceRank_(a);
+  })[0];
+}
+
+/**
+ * Same account + same install (or the only same-model machine) → keep that Devices row.
+ * APK upgrade must not create a second seat.
+ */
+function findReusableDeviceRow_(userId, device) {
+  var uid = String(userId || '').trim();
+  var newId = String((device && device.id) || '').trim();
+  var iid = String((device && device.installId) || '').trim();
+  if (!uid || !newId) return null;
+  var rows = readRecords_(CONFIG.DEVICES_SHEET).filter(function (row) {
+    return String(row.userId || '').trim() === uid && !isPlaceholderDeviceId_(row.deviceId);
+  });
+  if (iid) {
+    var byInstall = rows.filter(function (row) {
+      return String(row.installId || '').trim() === iid;
+    });
+    var hit = pickReusableDeviceRow_(byInstall);
+    if (hit) return hit;
+  }
+  var hw = deviceHardwareKey_(device.platform, device.manufacturer, device.model);
+  if (!hw || hw === '||') return null;
+  var sameHw = rows.filter(function (row) {
+    var st = String(row.deviceStatus || '')
+      .trim()
+      .toLowerCase();
+    if (st !== 'approved' && st !== 'pending') return false;
+    return deviceHardwareKey_(row.platform, row.manufacturer, row.model) === hw;
+  });
+  if (sameHw.length !== 1) return null;
+  var oldIid = String(sameHw[0].installId || '').trim();
+  if (oldIid && iid && oldIid !== iid) return null;
+  return sameHw[0];
+}
+
+function migrateDeviceIdRefs_(userId, oldId, newId) {
+  var uid = String(userId || '').trim();
+  var from = String(oldId || '').trim();
+  var to = String(newId || '').trim();
+  if (!uid || !from || !to || from === to) return;
+  var now = nowIso_();
+  readRecords_(CONFIG.SESSIONS_SHEET).forEach(function (session) {
+    if (String(session.userId || '') !== uid) return;
+    if (String(session.deviceId || '') !== from) return;
+    if (session.revokedAt) return;
+    updateRecord_(CONFIG.SESSIONS_SHEET, session._row, { deviceId: to, lastValidatedAt: now });
+  });
+}
+
+function collapseSiblingInstallRows_(userId, installId, keepDeviceId) {
+  var uid = String(userId || '').trim();
+  var iid = String(installId || '').trim();
+  var keep = String(keepDeviceId || '').trim();
+  if (!uid || !iid || !keep) return 0;
+  var now = nowIso_();
+  var n = 0;
+  readRecords_(CONFIG.DEVICES_SHEET).forEach(function (row) {
+    if (String(row.userId || '').trim() !== uid) return;
+    if (String(row.installId || '').trim() !== iid) return;
+    if (String(row.deviceId || '').trim() === keep) return;
+    var st = String(row.deviceStatus || '')
+      .trim()
+      .toLowerCase();
+    if (st !== 'approved' && st !== 'pending') return;
+    updateRecord_(CONFIG.DEVICES_SHEET, row._row, {
+      deviceStatus: 'revoked',
+      isPrimaryDevice: '',
+      approvalMarker: '',
+      updatedAt: now,
+    });
+    n += 1;
+  });
+  return n;
+}
+
+function rebindDeviceFingerprint_(record, device, p9Ok) {
+  var oldId = String((record && record.deviceId) || '');
+  var newId = String((device && device.id) || '');
+  var now = nowIso_();
+  var patch = {
+    deviceId: newId,
+    installId: (device && device.installId) || record.installId || '',
+    platform: (device && device.platform) || record.platform || '',
+    manufacturer: (device && device.manufacturer) || record.manufacturer || '',
+    model: (device && device.model) || record.model || '',
+    operatingSystem: (device && device.operatingSystem) || record.operatingSystem || '',
+    appVersion: (device && device.appVersion) || record.appVersion || '',
+    lastValidatedAt: now,
+    updatedAt: now,
+  };
+  if (p9Ok === true || p9Ok === false) {
+    patch.p9Match = p9Ok ? 'true' : 'false';
+  }
+  updateRecord_(CONFIG.DEVICES_SHEET, record._row, patch);
+  migrateDeviceIdRefs_(record.userId, oldId, newId);
+  return findDevice_(record.userId, newId);
+}
+
+/** Reuse the old Devices row when APK upgrade changes the hashed deviceId. */
+function adoptDeviceFingerprint_(user, device, p9Ok) {
+  var uid = user && user.id;
+  var newId = String((device && device.id) || '').trim();
+  if (!uid || !newId) return null;
+  var exact = findDevice_(uid, newId);
+  var reusable = findReusableDeviceRow_(uid, device);
+  if (!reusable) return exact;
+  var st = String(reusable.deviceStatus || '')
+    .trim()
+    .toLowerCase();
+  if (st === 'rejected' || st === 'revoked') return exact;
+  var reusableId = String(reusable.deviceId || '').trim();
+  if (reusableId === newId) {
+    if (device) touchDevice_(reusable, device, p9Ok);
+    collapseSiblingInstallRows_(uid, device && device.installId, newId);
+    return findDevice_(uid, newId) || reusable;
+  }
+  if (exact && String(exact.id) !== String(reusable.id)) {
+    updateRecord_(CONFIG.DEVICES_SHEET, exact._row, {
+      deviceStatus: 'revoked',
+      deviceId: 'revoked:' + String(exact.deviceId || '') + ':' + String(exact.id || ''),
+      isPrimaryDevice: '',
+      approvalMarker: '',
+      updatedAt: nowIso_(),
+    });
+  }
+  var rebound = rebindDeviceFingerprint_(reusable, device, p9Ok);
+  collapseSiblingInstallRows_(uid, device && device.installId, newId);
+  return rebound || findDevice_(uid, newId);
+}
+
 function toPublicUser_(user) {
   if (!isUserActive_(user)) {
     return null;
@@ -3581,7 +3827,7 @@ function toPublicUser_(user) {
     role,
     // Super admin: always unrestricted. Others: sheet whitelist (empty = all).
     allowedMenuPrefixes: isSuperAdmin ? '' : String(user.allowedMenuPrefixes || '').trim(),
-    // Missing / blank / unknown → retail (existing tourism POS).
+    // Missing / blank → retail. restaurant stays restaurant. Custom cashier keys pass through.
     posMode: normalizePosMode_(user.posMode),
     ownerUserId: String(user.ownerUserId || ''),
     jobTitle: typeof normalizeJobTitle_ === 'function' ? normalizeJobTitle_(user.jobTitle) : String(user.jobTitle || ''),
@@ -3593,7 +3839,20 @@ function toPublicUser_(user) {
 
 function normalizePosMode_(raw) {
   const mode = String(raw || '').trim().toLowerCase();
-  return mode === 'restaurant' ? 'restaurant' : 'retail';
+  if (!mode) {
+    return 'retail';
+  }
+  if (mode === 'restaurant') {
+    return 'restaurant';
+  }
+  if (mode === 'retail') {
+    return 'retail';
+  }
+  // Custom cashier mode key (e.g. cm…). Merchant APK unknown → retail. Do not coerce to retail here.
+  if (/^[a-z0-9_-]{1,32}$/.test(mode)) {
+    return mode;
+  }
+  return 'retail';
 }
 
 /**
@@ -3694,6 +3953,30 @@ function userAllowsMenuCode_(user, code) {
   }
   const prefixes = parseMenuPrefixes_(user.allowedMenuPrefixes);
   return prefixes.some(prefix => menuCodeMatchesPrefix_(code, prefix));
+}
+
+/**
+ * Sheet prefixes authorize products/categories. L1 group ids (`j` = restaurant
+ * cashier type) are parents, not grants.
+ */
+function menuParentGroupIds_(user, catalog) {
+  const products = (catalog && catalog.products) || [];
+  const categories = (catalog && catalog.categories) || [];
+  const categoryIds = new Set(
+    products.filter(p => userAllowsMenuCode_(user, p.id)).map(p => p.categoryId).filter(Boolean),
+  );
+  categories.forEach(c => {
+    if (c && c.id && userAllowsMenuCode_(user, c.id)) {
+      categoryIds.add(c.id);
+    }
+  });
+  const parentIds = new Set();
+  categories.forEach(c => {
+    if (c && categoryIds.has(c.id) && c.groupId) {
+      parentIds.add(c.groupId);
+    }
+  });
+  return parentIds;
 }
 
 function buildApprovalQrPayload_(record) {
@@ -4066,14 +4349,44 @@ function readRecords_(sheetName) {
   });
 }
 
+function headersForWriteSheet_(sheetName, record) {
+  const name = String(sheetName || '');
+  if (name === 'Ledger' && typeof LEDGER_HEADERS !== 'undefined') return LEDGER_HEADERS;
+  if (name === 'SalesLedger' && typeof SALES_LEDGER_HEADERS !== 'undefined') return SALES_LEDGER_HEADERS;
+  if (name === 'ExpenseLedger' && typeof EXPENSE_LEDGER_HEADERS !== 'undefined') return EXPENSE_LEDGER_HEADERS;
+  if (name === 'FxExchangeLedger' && typeof FX_EXCHANGE_LEDGER_HEADERS !== 'undefined') return FX_EXCHANGE_LEDGER_HEADERS;
+  if (name === '_Sessions' && typeof SESSION_HEADERS !== 'undefined') return SESSION_HEADERS;
+  if (name === '_UserMenu' && typeof USER_MENU_HEADERS !== 'undefined') return USER_MENU_HEADERS;
+  if (name === '_UserMenuPreferences' && typeof USER_MENU_PREFERENCES_HEADERS !== 'undefined') {
+    return USER_MENU_PREFERENCES_HEADERS;
+  }
+  if (name === '_PosAudit' && typeof POS_AUDIT_HEADERS !== 'undefined') return POS_AUDIT_HEADERS;
+  return Object.keys(record || {}).filter(function (k) {
+    return k && String(k).charAt(0) !== '_';
+  });
+}
+
+function sheetForWrite_(sheetName, record) {
+  const headers = headersForWriteSheet_(sheetName, record);
+  if (!headers || !headers.length) {
+    throw new Error('缺表无法写账: ' + sheetName);
+  }
+  const sheet = ensureSheet_(getSpreadsheet_(), sheetName, headers);
+  if (!sheet || sheet.getLastColumn() < 1) {
+    throw new Error('缺表无法写账: ' + sheetName);
+  }
+  return sheet;
+}
+
 function appendRecord_(sheetName, record) {
-  const sheet = getSpreadsheet_().getSheetByName(sheetName);
+  const sheet = sheetForWrite_(sheetName, record);
   const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
   sheet.appendRow(headers.map(header => record[header] ?? ''));
 }
 
 function updateRecord_(sheetName, rowNumber, values) {
-  const sheet = getSpreadsheet_().getSheetByName(sheetName);
+  const sheet = sheetForWrite_(sheetName, values);
+  if (!rowNumber) return;
   const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
   Object.entries(values).forEach(([key, value]) => {
     const column = headers.indexOf(key);
@@ -4085,9 +4398,18 @@ function updateRecord_(sheetName, rowNumber, values) {
 
 function withScriptLock_(callback) {
   const lock = LockService.getScriptLock();
-  try {
-    lock.waitLock(30000);
-  } catch (lockErr) {
+  var got = false;
+  var i;
+  for (i = 0; i < 3; i++) {
+    try {
+      lock.waitLock(10000);
+      got = true;
+      break;
+    } catch (lockErr) {
+      // retry — getMenu 已不占锁，写账仍可能短挤
+    }
+  }
+  if (!got) {
     throw new Error('00410');
   }
   try {
@@ -6521,9 +6843,17 @@ function countApprovedDevices_(userId) {
   if (!uid) {
     return 0;
   }
-  return readRecords_(CONFIG.DEVICES_SHEET).filter(
-    row => String(row.userId || '').trim() === uid && isQuotaOccupyingDeviceRow_(row),
-  ).length;
+  const seen = {};
+  let n = 0;
+  readRecords_(CONFIG.DEVICES_SHEET).forEach(function (row) {
+    if (String(row.userId || '').trim() !== uid) return;
+    if (!isQuotaOccupyingDeviceRow_(row)) return;
+    const key = String(row.installId || '').trim() || String(row.deviceId || '').trim();
+    if (!key || seen[key]) return;
+    seen[key] = true;
+    n += 1;
+  });
+  return n;
 }
 
 /** Revoke approved/pending diag/test rows so a real POS can take the seat. */
@@ -6600,6 +6930,65 @@ function formatMachineLabel_(machineNo) {
   return n + '号机';
 }
 
+var MACHINE_JOB_TITLES_ = { '会计': 1, '销售': 1, '员工': 1, '后厨': 1, '仓库': 1 };
+
+/** Empty = follow Users.job_title on this login. Legacy 不限/收银 mapped. */
+function normalizeMachineRole_(raw) {
+  var s = String(raw || '').trim();
+  if (!s || s === '跟帐户' || s === '不限') {
+    return '';
+  }
+  var lower = s.toLowerCase();
+  if (lower === 'any' || lower === 'none' || lower === 'all') {
+    return '';
+  }
+  if (MACHINE_JOB_TITLES_[s]) {
+    return s;
+  }
+  if (lower === 'cashier' || s.indexOf('收银') >= 0 || s.indexOf('前台') >= 0) {
+    return '销售';
+  }
+  if (lower === 'kitchen' || s.indexOf('后厨') >= 0 || s.indexOf('厨房') >= 0) {
+    return '后厨';
+  }
+  if (lower === 'warehouse' || lower === 'stock' || s.indexOf('仓库') >= 0 || s.indexOf('库房') >= 0) {
+    return '仓库';
+  }
+  if (lower === 'accountant' || s.indexOf('会计') >= 0) {
+    return '会计';
+  }
+  if (s.indexOf('销售') >= 0) {
+    return '销售';
+  }
+  if (lower === 'staff' || lower === 'employee' || s.indexOf('员工') >= 0) {
+    return '员工';
+  }
+  return '';
+}
+
+function effectiveJobTitle_(user, deviceRow) {
+  var override = normalizeMachineRole_(deviceRow && deviceRow.machineRole);
+  if (override) {
+    return override;
+  }
+  return (typeof normalizeJobTitle_ === 'function' ? normalizeJobTitle_(user && user.jobTitle) : String((user && user.jobTitle) || '')) || '销售';
+}
+
+function setDeviceMachineRoleForUser_(userId, hardwareDeviceId, machineRole) {
+  const uid = String(userId || '').trim();
+  const did = String(hardwareDeviceId || '').trim();
+  const role = normalizeMachineRole_(machineRole);
+  const row = findDevice_(uid, did);
+  if (!row) {
+    throw new Error('目标设备不存在。');
+  }
+  updateRecord_(CONFIG.DEVICES_SHEET, row._row, {
+    machineRole: role,
+    updatedAt: nowIso_(),
+  });
+  return { ok: true, userId: uid, deviceId: did, machineRole: role };
+}
+
 /** Staff line for ledger / reports: displayName · 1号机 */
 function formatStaffWithMachine_(createdBy, machineNo) {
   const name = String(createdBy || '').trim();
@@ -6659,6 +7048,10 @@ function approveDeviceUnderQuota_(user, device, p9Ok) {
   if (!isPlaceholderDeviceId_(device && device.id)) {
     releasePlaceholderDevices_(fullUser.id);
   }
+  const adopted = adoptDeviceFingerprint_(fullUser, device, p9Ok);
+  if (adopted && String(adopted.deviceStatus || '') === 'approved' && String(adopted.deviceId) === String(device.id)) {
+    return { ok: true, record: adopted, reusedInstall: true };
+  }
   const approvedBefore = countApprovedDevices_(fullUser.id);
   const allowed = maxDevicesAllowed_(fullUser);
   if (approvedBefore >= allowed) {
@@ -6682,6 +7075,7 @@ function approveDeviceUnderQuota_(user, device, p9Ok) {
     lastValidatedAt: nowIso_(),
     updatedAt: nowIso_(),
     p9Match: p9Ok === false ? 'false' : 'true',
+    installId: (device && device.installId) || record.installId || '',
     ownerUserId: companyId,
     machineNo: machineNo,
     isPrimaryDevice: makePrimary ? 'TRUE' : '',
@@ -6707,9 +7101,15 @@ function forceApproveDevice_(user, device, p9Ok) {
   const publicUser = user.id ? user : toPublicUser_(user);
   const fullUser = findUserById_(publicUser.id) || user;
   releasePlaceholderDevices_(fullUser.id);
+  const adopted = adoptDeviceFingerprint_(fullUser, device, p9Ok);
+  if (adopted && String(adopted.deviceStatus || '') === 'approved' && String(adopted.deviceId) === String(device.id)) {
+    return { ok: true, record: adopted, quotaRaised: false, reusedInstall: true };
+  }
+  const replacement = findReusableDeviceRow_(fullUser.id, device);
+  collapseSiblingInstallRows_(fullUser.id, device && device.installId, device && device.id);
   const approvedBefore = countApprovedDevices_(fullUser.id);
   const allowed = maxDevicesAllowed_(fullUser);
-  if (approvedBefore >= allowed && fullUser._row) {
+  if (approvedBefore >= allowed && fullUser._row && !replacement) {
     updateRecord_(CONFIG.USERS_SHEET, fullUser._row, {
       maxExtraDevices: approvedBefore,
       updatedAt: nowIso_(),
@@ -6729,6 +7129,7 @@ function forceApproveDevice_(user, device, p9Ok) {
     lastValidatedAt: nowIso_(),
     updatedAt: nowIso_(),
     p9Match: p9Ok === false ? 'false' : 'true',
+    installId: (device && device.installId) || record.installId || '',
     ownerUserId: companyId,
     machineNo: machineNo,
     isPrimaryDevice: makePrimary ? 'TRUE' : '',
@@ -6740,19 +7141,21 @@ function forceApproveDevice_(user, device, p9Ok) {
       ensureBillingSeatForDevice_(fullUser, record);
     } catch (e) {}
   }
-  return { ok: true, record: record, quotaRaised: approvedBefore >= allowed };
+  return { ok: true, record: record, quotaRaised: approvedBefore >= allowed && !replacement };
 }
 
-/** Shop POS: 会计 / 销售 / 员工. 会计 = company report + cross-account menu. */
+/** Shop POS: 会计 / 销售 / 员工 / 后厨 / 仓库. 会计 = company report + cross-account menu. */
 function normalizeJobTitle_(raw) {
   var s = String(raw || '').trim();
   if (!s) return '';
-  if (s === '会计' || s === '销售' || s === '员工') return s;
+  if (s === '会计' || s === '销售' || s === '员工' || s === '后厨' || s === '仓库') return s;
   var lower = s.toLowerCase();
   if (lower === 'accountant' || s.indexOf('会计') >= 0) return '会计';
-  if (lower === 'sales' || lower === 'sale' || lower === 'cashier' || s.indexOf('销售') >= 0 || s.indexOf('收银') >= 0) {
+  if (lower === 'sales' || lower === 'sale' || lower === 'cashier' || s.indexOf('销售') >= 0 || s.indexOf('收银') >= 0 || s.indexOf('前台') >= 0) {
     return '销售';
   }
+  if (lower === 'kitchen' || s.indexOf('后厨') >= 0 || s.indexOf('厨房') >= 0) return '后厨';
+  if (lower === 'warehouse' || lower === 'stock' || s.indexOf('仓库') >= 0 || s.indexOf('库房') >= 0) return '仓库';
   if (lower === 'staff' || lower === 'employee' || s.indexOf('员工') >= 0) return '员工';
   return '员工';
 }
@@ -6854,7 +7257,7 @@ function canDownloadFullReport_(user, deviceRow) {
   if (user.id === 'super-admin' || String(user.role || '') === 'super_admin') {
     return true;
   }
-  if (!isAdminOrAccountant_(user)) {
+  if (!isAdminOrAccountant_(user) && effectiveJobTitle_(user, deviceRow) !== '会计') {
     return false;
   }
   if (!companyNeedsFullReportFeature_(user)) {
@@ -6891,6 +7294,9 @@ function attachCompanySessionFields_(sessionPayload, user, device) {
   return Object.assign({}, sessionPayload, {
     machineNo: machineNo || '',
     machineLabel: formatMachineLabel_(machineNo),
+    machineRole: normalizeMachineRole_(deviceRow && deviceRow.machineRole),
+    effectiveJobTitle: effectiveJobTitle_(full, deviceRow),
+    deviceRank: isPrimary ? '主机' : '次机',
     isPrimaryDevice: isPrimary,
     companyId: companyIdOfUser_(full),
     companyPhone: (company && company.phone) || user.phone || '',
@@ -7580,8 +7986,14 @@ function parseReleaseFileMeta_(file, prefix, ext) {
   var versionCode = 0;
   var pref = escapeRegExp_(prefix);
 
-  // lukice_pos-…-5.0-5.0.1_50000001.ext
-  var m = name.match(new RegExp('^' + pref + '-(\\d+\\.\\d+\\.\\d+)[_+](\\d+)\\.' + escapeRegExp_(ext) + '$', 'i'));
+  // lukice_pos-…-5.0-5.0.260818_51000001.ext
+  // api22 长名：lukice_pos-api22-5.0-5.0.260818-api22_61000004.apk（versionName 带 -api22）
+  var m = name.match(
+    new RegExp(
+      '^' + pref + '-(\\d+\\.\\d+\\.\\d+(?:-api22)?)[_+](\\d+)\\.' + escapeRegExp_(ext) + '$',
+      'i',
+    ),
+  );
   if (m) {
     versionName = m[1];
     versionCode = Number(m[2]);

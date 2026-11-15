@@ -13,25 +13,14 @@ alwaysApply: true
 
 | 线 | 工程 | Web App（商户 getAppUpdate） | Drive 夹 | Folder ID | 文件名前缀 | versionCode |
 |----|------|------------------------------|----------|-----------|------------|-------------|
-| **2.0** | `LukicePOS/02_merchant_2.0/lukice_pos_p9` | `AKfycbxgrs97…` | `LukicePOS-Releases-2.0` | `1llIUoX1eES6-3kln1k1HTau7kXJyQUeU` | P9 `lukice_pos-p9-2.0-*`；手机 arm64 `lukice_pos-android-2.0-*` | ~29xxxxxx |
-| **4.0** | `Desktop/lukice_pos_p9_4.0/merchant/` + `gas/` | `AKfycbw5h55…` | **`LukicePOS-Releases-p9-4.0`** | **`1gWAQrQ3K_WQZQ0s_2Yh0KB9DwILk5jrU`** | **只** `lukice_pos-android-4.0-*`（arm64；不再打 P9/v7a） | **41xxxxxx**（地板 41000000） |
-| **5.0** | **本仓库** `apps_script_5.0`（商户 `merchant/`） | `AKfycbz9ci8…` | `LukicePOS-Releases-5.0` | `1fp5apD_5WBrOrNBvlUqZC0KSsldo3g3A` | `lukice_pos-{p9\|android}-5.0-*` | **51xxxxxx**（地板 51000000） |
-| **v1 / api22** | SUNMI V1-B18；包 `com.lukice.pos.v4.api22` | **5.0 Web App** `AKfycbz9ci8…` | **同** `LukicePOS-Releases-5.0`（推荐） | `1fp5apD…` | **`lukice_pos-api22-5.0-*`** | **v1xxxxxx**（与 51 分轨；数字地板 61000000；作废 52） |
+| **2.0** | `LukicePOS/02_merchant_2.0/lukice_pos_p9` | `AKfycbxgrs97…` | `LukicePOS-Releases-2.0` | `1llIUoX1eES6-3kln1k1HTau7kXJyQUeU` | P9 `lukice_pos-p9-2.0-*`；手机 arm64 `lukice_pos-android-2.0-*` | **29{YYMMDD}s** 9 位（须 > 29784481） |
+| **4.0** | `LukicePOS/04_merchant_4.0/merchant/` + `gas/` | `AKfycbw5h55…` | **`LukicePOS-Releases-p9-4.0`** | **`1gWAQrQ3K_WQZQ0s_2Yh0KB9DwILk5jrU`** | **只** `lukice_pos-android-4.0-*`（arm64；不再打 P9/v7a） | **41{YYMMDD}s** 9 位 |
+| **5.0** | **`LukicePOS/05_merchant_5.0`**（商户 `merchant/`） | `AKfycbz9ci8…` | `LukicePOS-Releases-5.0` | `1fp5apD_5WBrOrNBvlUqZC0KSsldo3g3A` | `lukice_pos-{p9\|android}-5.0-*` | **51{YYMMDD}s** 9 位 |
+| **v1 / api22** | **`07_merchant_v1/merchant/`**；包 `com.lukice.pos.v4.api22` | **5.0 Web App** `AKfycbz9ci8…` | **同** `LukicePOS-Releases-5.0` | `1fp5apD…` | **`lukice_pos-api22-5.0-*`** | **61{YYMMDD}s** 9 位（作废 52） |
 
-## v1 OTA（必须有；「仅 adb」旧说作废）
+## v1 OTA（现网仍走本线 GAS）
 
-**坑：** 只按 ABI 时 V1（v7a）会报 `platform=p9`，扫到普通 P9 包，**包名不同**，升不了。
-
-**推荐方案 A（点头后再改代码）：**
-
-1. GAS：`resolveUpdateChannel_` 增加 `api22`/`v1` → 前缀 `lukice_pos-api22-5.0`，仍扫 5.0 夹  
-2. 客户端：包名 `com.lukice.pos.v4.api22` 时 `updatePlatformName()` → **`api22`**（不要当 p9）  
-3. 发版：`lukice_pos-api22-5.0-{code}.apk`，code 轨 **v1xxxxxx**（数字地板 **61000000**），上传 5.0 夹  
-4. `setup_v1_device.sh` 仅首次/救砖  
-
-**方案 B：** 独立夹 `LukicePOS-Releases-api22`（要物理隔离时再用）。
-
-**禁止：** api22 进 4.0 夹；V1 升 `*-p9-5.0-*` / `*-android-5.0-*`。
+源码/打包在 **`07_merchant_v1/`**。本线 GAS 保留 `platform=api22` 扫 `lukice_pos-api22-5.0-*`（与 5.0 共用 Web App / Drive 夹）。禁止把 5.0 P9/手机包当前缀 api22，也禁止让 V1 扫 `*-p9-5.0-*`。
 
 ## 硬规则
 
@@ -47,7 +36,8 @@ alwaysApply: true
 只走各线 `pack_upload/`，不要再用本段当操作手册：
 
 - 2.0：`LukicePOS/02_merchant_2.0/pack_upload/`
-- 4.0：`LukicePOS/04_merchant_4.0_and_5.0/pack_upload/`
-- 5.0 / v1：`apps_script_5.0/pack_upload/`
+- 4.0：`LukicePOS/04_merchant_4.0/pack_upload/`
+- 5.0：`05_merchant_5.0/pack_upload/`
+- v1：`07_merchant_v1/pack_upload/`
 
 总入口：`pack-all-lines.mdc`。Kotlin：`android-kotlin-pin.mdc`。

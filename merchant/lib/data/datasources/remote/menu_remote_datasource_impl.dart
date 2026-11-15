@@ -8,7 +8,7 @@ import '../interfaces/menu_datasource.dart';
 class MenuRemoteDatasourceImpl implements MenuRemoteDatasource {
   final AppsScriptApiClient _apiClient;
 
-  /// Full menu JSON + GAS 302 redirect; V1 / weak WiFi need longer than default 45s.
+  /// Full menu JSON + GAS 302 redirect; weak WiFi needs longer than default 45s.
   static const _getMenuTimeout = Duration(seconds: 120);
 
   MenuRemoteDatasourceImpl(this._apiClient);

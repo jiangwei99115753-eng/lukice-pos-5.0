@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # U 盘 Ventoy/APK：删错误 linux zip、核对 5.0 包、拷新包。
-#   bash apps_script_5.0/pack_upload/usb_merchant_50.sh audit
-#   bash apps_script_5.0/pack_upload/usb_merchant_50.sh delete-bad-linux
-#   bash apps_script_5.0/pack_upload/usb_merchant_50.sh copy-all
-#   bash apps_script_5.0/pack_upload/usb_merchant_50.sh copy-linux /path/to.zip
+#   bash LukicePOS/05_merchant_5.0/pack_upload/usb_merchant_50.sh audit
+#   bash LukicePOS/05_merchant_5.0/pack_upload/usb_merchant_50.sh delete-bad-linux
+#   bash LukicePOS/05_merchant_5.0/pack_upload/usb_merchant_50.sh copy-all
+#   bash LukicePOS/05_merchant_5.0/pack_upload/usb_merchant_50.sh copy-linux /path/to.zip
 set -euo pipefail
 
 # shellcheck source=constants.sh
@@ -43,7 +43,7 @@ echo '=== Ventoy/APK listing ==='
 ls -lah $USB_APK/ 2>/dev/null || { echo 'USB not mounted'; exit 2; }
 echo
 echo '=== expected 5.0 merchant on stick (keep 2.0/4.0 if present) ==='
-for pat in 'lukice_pos-p9-5.0-*.apk' 'lukice_pos-android-5.0-*.apk' 'lukice_pos-api22-5.0-*.apk' 'lukice_pos-linux-5.0-*.zip'; do
+for pat in 'lukice_pos-p9-5.0-*.apk' 'lukice_pos-android-5.0-*.apk' 'lukice_pos-linux-5.0-*.zip'; do
   echo \"-- \$pat --\"
   ls -1 $USB_APK/\$pat 2>/dev/null | sort -V | tail -3 || echo '(none)'
 done
@@ -63,7 +63,6 @@ copy_all() {
   local apk_dir="$MERCHANT/build/app/outputs/flutter-apk"
   copy_file "$(ls -t "$apk_dir"/lukice_pos-p9-5.0-*_*.apk 2>/dev/null | head -1)"
   copy_file "$(ls -t "$apk_dir"/lukice_pos-android-5.0-*_*.apk 2>/dev/null | head -1)"
-  copy_file "$(ls -t "$WS/releases/api22"/lukice_pos-api22-5.0-*.apk 2>/dev/null | sort -V | tail -1)"
   copy_file "$(ls -t "$WS/releases/linux"/lukice_pos-linux-5.0-*_*.zip 2>/dev/null | head -1)"
   copy_file "$MERCHANT/p9/install_ubuntu_pos_5.sh"
   run_remote "chmod +x $USB_APK/install_ubuntu_pos_5.sh"

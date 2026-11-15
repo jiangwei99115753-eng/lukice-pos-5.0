@@ -57,7 +57,7 @@ abstract class MenuRemoteDatasource {
     required String token,
   });
 
-  /// getMenu + server `allowedMenuPrefixes` for permission verify.
+  /// getMenu payload (Sheet already filtered). Prefixes are informational.
   Future<RemoteMenuBundle> fetchMenuBundle({
     required String token,
   });

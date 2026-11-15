@@ -671,7 +671,17 @@ class AppStrings {
   String get port => _t('Port', '端口', 'ພອດ', 'Port', 'Cổng', '포트', 'พอร์ต');
   String get enterValidPort =>
       _t('Enter a valid port', '请输入有效端口', 'ປ້ອນພອດທີ່ຖືກຕ້ອງ', 'Saisir un port valide', 'Nhập cổng hợp lệ', '유효한 포트를 입력하세요', 'ใส่พอร์ตที่ถูกต้อง');
-  String get p9BuiltIn => _t('P9 built-in', 'P9 内置', 'P9 ໃນເຄື່ອງ', 'P9 intégrée', 'P9 trong máy', 'P9 내장', 'P9 ในเครื่อง');
+  String get builtInConnection =>
+      _t('Built-in', '内置', 'ພິມໃນເຄື່ອງ', 'Intégrée', 'Trong máy', '내장', 'ในเครื่อง');
+  String get builtInPrinterName => _t(
+        'Built-in printer',
+        '内置打印机',
+        'ເຄື່ອງພິມໃນເຄື່ອງ',
+        'Imprimante intégrée',
+        'Máy in trong máy',
+        '내장 프린터',
+        'เครื่องพิมพ์ในเครื่อง',
+      );
   String get network => _t('Network', '网络', 'ເຄືອຂ່າຍ', 'Réseau', 'Mạng', '네트워크', 'เครือข่าย');
   String get bluetooth => _t('Bluetooth', '蓝牙', 'ບລູທູດ', 'Bluetooth', 'Bluetooth', '블루투스', 'บลูทูธ');
   String get ble => _t('BLE', 'BLE', 'BLE', 'BLE', 'BLE', 'BLE', 'BLE');
@@ -1043,10 +1053,10 @@ class AppStrings {
         'ກຳລັງຕິດຕັ້ງອັບເດດ ແລະ ເປີດໃໝ່…',
         'Installation et redémarrage…', 'Đang cài cập nhật và khởi động lại…', '업데이트 설치 후 재시작 중…', 'กำลังติดตั้งอัปเดตและรีสตาร์ท…');
   String get installerOpenedHint => _t(
-        'System installer opened. Tap Install to finish.',
-        '已打开系统安装程序，点安装完成。',
-        'ເປີດຕົວຕິດຕັ້ງແລ້ວ. ແຕະຕິດຕັ້ງເພື່ອສຳເລັດ.',
-        'Installateur ouvert. Appuyez sur Installer pour terminer.', 'Đã mở trình cài hệ thống. Chạm Cài đặt để hoàn tất.', '시스템 설치 프로그램이 열렸습니다. 설치를 눌러 완료하세요.', 'เปิดตัวติดตั้งระบบแล้ว แตะติดตั้งเพื่อให้เสร็จ');
+        'System installer opened. POS may go to background — tap Install, then reopen Lukice POS from the home screen.',
+        '已打开系统安装程序。POS 会切到后台，请在安装界面点「安装」，完成后从桌面重新打开 Lukice POS。',
+        'ເປີດຕົວຕິດຕັ້ງແລ້ວ. ແອັບອາດຈະກັບໜ້າຫຼັກ — ແຕະຕິດຕັ້ງ ແລ້ວເປີດ Lukice POS ໃໝ່.',
+        'Installateur ouvert. L’app peut passer en arrière-plan — installez puis rouvrez Lukice POS.', 'Đã mở trình cài. App có thể về nền — chạm Cài đặt rồi mở lại Lukice POS.', '설치 프로그램이 열렸습니다. 앱이 백그라운드로 갈 수 있습니다. 설치 후 Lukice POS를 다시 여세요.', 'เปิดตัวติดตั้งแล้ว แอปอาจกลับหน้าหลัก — แตะติดตั้ง แล้วเปิด Lukice POS ใหม่');
   String get linuxUpdateAppliedHint => _t(
         'Update installed. The app will restart.',
         '更新已安装，应用即将重启。',
@@ -1084,7 +1094,26 @@ class AppStrings {
       _t('Warning $code', 'Warning $code', 'Warning $code', 'Warning $code', 'Warning $code', 'Warning $code', 'Warning $code');
 
   // —— Data sync ——
-  String get dataSync => _t('Data status', '数据状态', 'ສະຖານະຂໍ້ມູນ', 'État des données', 'Trạng thái dữ liệu', '데이터 상태', 'สถานะข้อมูล');
+  String get dataSync => _t('Data status', '数据同步', 'ສະຖານະຂໍ້ມູນ', 'État des données', 'Trạng thái dữ liệu', '데이터 상태', 'สถานะข้อมูล');
+  String dataSyncSubtitle(int pending, int failed) => pending > 0 || failed > 0
+      ? _t(
+          '$pending not uploaded · $failed need attention',
+          '待上传 $pending 笔 · 需处理 $failed 笔',
+          'ຍັງບໍ່ອັບ $pending · ຕ້ອງກວດ $failed',
+          '$pending non uploadés · $failed à traiter',
+          '$pending chưa tải lên · $failed cần xử lý',
+          '미업로드 $pending건 · 확인 필요 $failed건',
+          'ยังไม่อัป $pending · ต้องตรวจ $failed',
+        )
+      : _t(
+          'All records uploaded',
+          '记录已全部上传',
+          'ອັບໂຫຼດຄົບແລ້ວ',
+          'Tout est uploadé',
+          'Đã tải lên hết',
+          '모든 기록 업로드됨',
+          'อัปโหลดครบแล้ว',
+        );
   String get refreshStatus =>
       _t('Refresh status', '刷新状态', 'ໂຫຼດສະຖານະໃໝ່', 'Actualiser le statut', 'Làm mới trạng thái', '상태 새로고침', 'รีเฟรชสถานะ');
   String get pendingSalesRefunds =>
@@ -1111,6 +1140,50 @@ class AppStrings {
             'Les ventes locales synchronisées du mois précédent sont effacées le 2 '
             '(le 1er conserve encore le mois précédent pour le rapport). '
             'En cas de problème, contactez l’admin.', 'Dữ liệu lưu trên máy này. Xử lý nền chạy tự động. Bán hàng tháng trước đã đồng bộ bị xóa ngày 2 (ngày 1 vẫn xem được báo cáo tháng trước). Nếu cần xử lý, liên hệ quản trị.', '기록은 이 기기에 보관됩니다. 백그라운드 처리가 자동 실행됩니다. 동기화된 이전 달 로컬 판매는 2일에 삭제됩니다(1일에는 월보용으로 전월이 남음). 확인이 필요하면 관리자에게 문의하세요.', 'บันทึกเก็บในเครื่องนี้ ระบบจัดการพื้นหลังอัตโนมัติ ยอดขายเดือนก่อนที่ซิงค์แล้วจะถูกลบวันที่ 2 (วันที่ 1 ยังดูรายงานเดือนก่อนได้) ถ้าต้องตรวจ กรุณาติดต่อผู้ดูแล');
+  String get forceUploadNow =>
+      _t('Upload now', '立即上传', 'ອັບໂຫຼດດຽວນີ້', 'Uploader maintenant', 'Tải lên ngay', '지금 업로드', 'อัปโหลดทันที');
+  String get forceUploadRunning =>
+      _t('Uploading…', '正在上传…', 'ກຳລັງອັບໂຫຼດ…', 'Upload en cours…', 'Đang tải lên…', '업로드 중…', 'กำลังอัปโหลด…');
+  String get forceUploadSuccess => _t(
+        'Upload finished. Refresh the list if counts look stale.',
+        '上传完成。若数字未更新请点刷新。',
+        'ອັບໂຫຼດສຳເລັດ. ຖ້າຕົວເລກຍັງບໍ່ຖືກ ກົດໂຫຼດໃໝ່.',
+        'Upload terminé. Actualisez si les totaux semblent anciens.',
+        'Tải lên xong. Làm mới nếu số liệu chưa cập nhật.',
+        '업로드 완료. 숫자가 맞지 않으면 새로고침하세요.',
+        'อัปโหลดเสร็จแล้ว ถ้าตัวเลขยังไม่ตรง กดรีเฟรช',
+      );
+  String get forceUploadFailed => _t(
+        'Upload did not finish. See errors below.',
+        '上传未完成，请查看下方错误。',
+        'ອັບໂຫຼດຍັງບໍ່ສຳເລັດ. ເບິ່ງຂໍ້ຜິດພາດຂ້າງລຸ່ມ.',
+        'Upload incomplet. Voir les erreurs ci-dessous.',
+        'Tải lên chưa xong. Xem lỗi bên dưới.',
+        '업로드가 끝나지 않았습니다. 아래 오류를 확인하세요.',
+        'อัปโหลดยังไม่เสร็จ ดูข้อผิดพลาดด้านล่าง',
+      );
+  String get notUploadedListTitle => _t(
+        'Not uploaded yet',
+        '尚未上传',
+        'ຍັງບໍ່ອັບໂຫຼດ',
+        'Pas encore uploadé',
+        'Chưa tải lên',
+        '아직 업로드 안 됨',
+        'ยังไม่อัปโหลด',
+      );
+  String get statusPending => _t('Waiting', '待上传', 'ລໍຖ້າອັບ', 'En attente', 'Đang chờ', '대기', 'รออัปโหลด');
+  String get statusFailed => _t('Failed', '失败', 'ລົ້ມເຫລວ', 'Échec', 'Thất bại', '실패', 'ล้มเหลว');
+  String get sessionExpiredUploadHint => _t(
+        'Sign-in expired (00105/00114). Sign out and sign in again, then tap Upload now.',
+        '登录会话已过期（00105/00114）。请退出后重新登录，再点「立即上传」。',
+        'ເຊດຊັນໝົດອາຍຸ (00105/00114). ອອກແລ້ວເຂົ້າໃໝ່ ແລ້ວກົດອັບໂຫຼດດຽວນີ້.',
+        'Session expirée (00105/00114). Déconnectez-vous, reconnectez-vous, puis Uploader.',
+        'Phiên đăng nhập hết hạn (00105/00114). Đăng xuất, đăng nhập lại, rồi bấm Tải lên ngay.',
+        '로그인 세션 만료(00105/00114). 로그아웃 후 다시 로그인하고 지금 업로드를 누르세요.',
+        'เซสชันหมดอายุ (00105/00114) ออกจากระบบแล้วเข้าใหม่ จากนั้นกดอัปโหลดทันที',
+      );
+  String uploadErrorLabel(String code) =>
+      _t('Error $code', '错误 $code', 'ຜິດພາດ $code', 'Erreur $code', 'Lỗi $code', '오류 $code', 'ข้อผิดพลาด $code');
   String get failedItemsAutoRetry =>
       _t('Items needing attention', '需处理项', 'ລາຍການຕ້ອງກວດ', 'Éléments à traiter', 'Mục cần xử lý', '확인 필요 항목', 'รายการต้องตรวจ');
   String retriedTimes(int n) =>
@@ -1252,4 +1325,75 @@ class AppStrings {
         '用户已添加。新设备首次登录仍需审批。',
         'ເພີ່ມຜູ້ໃຊ້ແລ້ວ. ການເຂົ້າຄັ້ງທຳອິດໃນອຸປະກອນໃໝ່ຍັງຕ້ອງອະນຸມັດ.',
         'Utilisateur ajouté. La première connexion sur un nouvel appareil nécessite encore une approbation.', 'Đã thêm người dùng. Lần đăng nhập đầu trên máy mới vẫn cần duyệt.', '사용자를 추가했습니다. 새 기기 첫 로그인은 여전히 승인이 필요합니다.', 'เพิ่มผู้ใช้แล้ว การเข้าสู่ระบบครั้งแรกบนเครื่องใหม่ยังต้องอนุมัติ');
+
+  // —— Technicians & Massage ——
+  String get navTechnicians =>
+      _t('Technicians', '技师管理', 'ຈັດການໝໍນວດ', 'Massothérapeutes', 'Kỹ thuật viên', '관리사 관리', 'จัดการพนักงานนวด');
+  String get technicianSettingsSubtitle => _t(
+        'Manage technicians, phone and commissions',
+        '管理技师名册、联系电话与提成方式',
+        'ຈັດການໝໍນວດ, ເບີໂທ ແລະ ຄອມມິດຊັ່ນ',
+        'Gérer les thérapeutes, tél. et commissions', 'Quản lý KTV, SĐT và hoa hồng', '관리사 명단, 연락처 및 커미션 관리', 'จัดการพนักงานนวด เบอร์โทรและคอมมิชชั่น');
+  String get addTechnician =>
+      _t('Add technician', '添加技师', 'ເພີ່ມໝໍນວດ', 'Ajouter thérapeute', 'Thêm KTV', '관리사 추가', 'เพิ่มพนักงานนวด');
+  String get editTechnician =>
+      _t('Edit technician', '编辑技师', 'ແກ້ໄຂໝໍນວດ', 'Modifier thérapeute', 'Sửa KTV', '관리사 수정', 'แก้ไขพนักงานนวด');
+  String get techNo =>
+      _t('Tech No.', '工号/编号', 'ເບີປະຈຳຕົວ', 'N° Thérapeute', 'Mã KTV', '관리사 번호', 'รหัสพนักงาน');
+  String get techName =>
+      _t('Name', '姓名', 'ຊື່ໝໍນວດ', 'Nom', 'Tên', '이름', 'ชื่อ');
+  String get techPhone =>
+      _t('Phone', '联系电话', 'ເບີໂທ', 'Téléphone', 'SĐT', '전화번호', 'เบอร์โทร');
+  String get commissionMode =>
+      _t('Commission mode', '提成模式', 'ຮູບແບບຄອມມິດຊັ່ນ', 'Mode commission', 'Chế độ hoa hồng', '커미션 방식', 'รูปแบบคอมมิชชั่น');
+  String get percentage =>
+      _t('Percentage (%)', '百分比 (%)', 'ເປີເຊັນ (%)', 'Pourcentage (%)', 'Phần trăm (%)', '백분율 (%)', 'เปอร์เซ็นต์ (%)');
+  String get inheritStore =>
+      _t('Follow store default', '跟随全店预设', 'ຕາມຮ້ານກຳນົດ', 'Suivre le magasin', 'Theo mặc định quán', '매장 기본 따름', 'ตามที่ร้านกำหนด');
+  String get requestBonus =>
+      _t('Request bonus', '点钟额外补贴', 'ເງິນລູກຄ້າເລືອກເພີ່ມ', 'Prime demande', 'Thưởng yêu cầu', '지명 보너스', 'โบนัสลูกค้าเจาะจง');
+  String get activeStatus =>
+      _t('Active', '在岗', 'ພວມເຮັດວຽກ', 'Actif', 'Đang làm', '근무 중', 'ทำงาน');
+  String get onLeaveStatus =>
+      _t('On leave', '休假', 'ພັກຜ່ອນ', 'En congé', 'Nghỉ phép', '휴무', 'ลาพัก');
+  String get selectTechnician =>
+      _t('Select technician', '选择服务技师', 'ເລືອກໝໍນວດ', 'Choisir thérapeute', 'Chọn KTV', '관리사 선택', 'เลือกพนักงานนวด');
+  String get turnService =>
+      _t('Turn', '轮钟', 'ຕາມຄິວ', 'Tour', 'Theo tua', '순번', 'ตามคิว');
+  String get requestService =>
+      _t('Request', '点钟', 'ລູກຄ້າເລືອກ', 'Demande', 'Chỉ định', '지명', 'ลูกค้าเลือก');
+  String get noTechniciansYet => _t(
+        'No technicians yet. Tap add to register.',
+        '暂无技师，请点击下方添加。',
+        'ຍັງບໍ່ມີໝໍນວດ, ກະລຸນາເພີ່ມ.',
+        'Aucun thérapeute.', 'Chưa có KTV, vui lòng thêm.', '관리사가 없습니다. 추가하세요.', 'ยังไม่มีพนักงานนวด กรุณากดเพิ่ม');
+  String get techAdvance =>
+      _t('Tech advance', '技师借支', 'ໝໍນວດເບີກລ່ວງໜ້າ', 'Avance thérapeute', 'KTV ứng lương', '관리사 가불', 'พนักงานเบิกล่วงหน้า');
+  String get techAdvanceHint => _t(
+        'Technician cash advance deduction',
+        '技师预支现金扣减',
+        'ເບີກເງິນສົດລ່ວງໜ້າ',
+        'Avance sur salaire', 'Trừ tiền ứng trước', '관리사 현금 가불 차감', 'หักเงินเบิกล่วงหน้า');
+  String get techPayrollReport => _t(
+        'Technician Daily Shift Settlement',
+        '技师提成日结',
+        'ສະຫຼຸບຄອມມິດຊັ່ນໝໍນວດ',
+        'Rapport de shift', 'Bảng chốt ca KTV', '관리사 일일 마감 정산', 'สรุปคอมมิชชั่นพนักงานนวด');
+  String get netCommission =>
+      _t('Net commission', '净提成', 'ຄອມມິດຊັ່ນສຸດທິ', 'Commission nette', 'Hoa hồng thực', '순 커미션', 'คอมมิชชั่นสุทธิ');
+  String get techSignature =>
+      _t('Tech signature', '技师签字', 'ລາຍເຊັນໝໍນວດ', 'Signature', 'Chữ ký KTV', '관리사 서명', 'ลายเซ็นพนักงาน');
+  String get actualPaid =>
+      _t('Actual paid', '实发现金', 'ເງິນສົດຕົວຈິງ', 'Montant payé', 'Thực nhận', '실지급 현금', 'จ่ายจริง');
+  String get storeCommissionRule => _t(
+        'Store default commission rule',
+        '全店默认提成规则',
+        'ກົດຄອມມິດຊັ່ນຂອງຮ້ານ',
+        'Règle commission magasin', 'Quy tắc hoa hồng quán', '매장 기본 커미션 규칙', 'กฎคอมมิชชั่นของร้าน');
+  String get grossCommission =>
+      _t('Gross commission', '总提成', 'ຄອມມິດຊັ່ນລວມ', 'Commission brute', 'Tổng hoa hồng', '총 커미션', 'คอมมิชชั่นรวม');
+  String get servicesTotal =>
+      _t('Services total', '项目总额', 'ລວມຄ່ານວດ', 'Total services', 'Tổng dịch vụ', '서비스 총액', 'ยอดรวมบริการ');
+  String get technicianSummary =>
+      _t('Technician summary', '技师提成汇总', 'ສະຫຼຸບຄອມມິດຊັ່ນ', 'Résumé thérapeutes', 'Tổng kết KTV', '관리사 커미션 총괄', 'สรุปคอมมิชชั่นพนักงาน');
 }

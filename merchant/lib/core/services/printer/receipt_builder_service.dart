@@ -13,8 +13,8 @@ import '../sales/lak_amount_input.dart';
 class ReceiptBuilderService {
   const ReceiptBuilderService._();
 
-  /// Built-in thermal (P9): font≈3 → ~20 cols on 58mm.
-  static const int plainWidth = 20;
+  /// Built-in thermal: V1 58mm, CJK width=2. Match 52200007 (not P9's ~20).
+  static const int plainWidth = 24;
 
   /// Native markers: <<C>> center one line. Merchant/tel stay normal left (no <<EM>>).
   static const String emphasisStart = '<<EM>>';
@@ -49,6 +49,10 @@ class ReceiptBuilderService {
       );
       if (item.note != null && item.note!.trim().isNotEmpty) {
         buffer.writeln(' ${item.note!.trim()}');
+      }
+      if (item.techNo != null && item.techNo!.isNotEmpty) {
+        final req = item.serviceType == 'request' ? ' (*)' : '';
+        buffer.writeln(' [${strings.staff}: ${item.techNo} ${item.techName ?? ''}$req]');
       }
     }
 
@@ -250,7 +254,7 @@ class ReceiptBuilderService {
       buffer.writeln(_lr('电话', targetPhone.trim()));
     }
     if (machineLabel.trim().isNotEmpty) {
-      buffer.writeln(_lr('设备', machineLabel.trim()));
+      buffer.writeln(_lr(strings.device, _localizedMachineLabel(strings, machineLabel.trim())));
     }
     if (detail.trim().isNotEmpty) {
       buffer.writeln(detail.trim());
@@ -344,6 +348,13 @@ class ReceiptBuilderService {
         await ticket.textRaster(
           '  ${item.note!.trim()}',
           style: const TextStyle(fontSize: 22),
+        );
+      }
+      if (item.techNo != null && item.techNo!.isNotEmpty) {
+        final req = item.serviceType == 'request' ? ' (*)' : '';
+        await ticket.textRaster(
+          '  [${strings.staff}: ${item.techNo} ${item.techName ?? ''}$req]',
+          style: const TextStyle(fontSize: 20),
         );
       }
     }
@@ -494,21 +505,54 @@ class ReceiptBuilderService {
     buffer.writeln(_separator());
   }
 
+  static String _localizedMachineLabel(ReceiptStrings strings, String label) {
+    final parsed = RegExp(r'^(\d+)\s*号机$').firstMatch(label)
+        ?? RegExp(r'^(\d+)\s*號機$').firstMatch(label);
+    if (parsed != null) {
+      return strings.machineN(int.parse(parsed.group(1)!));
+    }
+    return label;
+  }
+
   static String _separator() => '-' * plainWidth;
 
   static String _center(String text, [int width = plainWidth]) {
-    final trimmed = text.trim();
-    if (trimmed.length >= width) {
-      return trimmed.substring(0, width);
-    }
-    final pad = (width - trimmed.length) ~/ 2;
+    final trimmed = _clipDisp(text.trim(), width);
+    final pad = (width - _dispLen(trimmed)) ~/ 2;
+    if (pad <= 0) return trimmed;
     return '${' ' * pad}$trimmed';
   }
 
+  /// Display width: ASCII=1, most CJK/fullwidth=2 (thermal columns).
+  static int _dispLen(String s) {
+    var w = 0;
+    for (final r in s.runes) {
+      w += r > 0x7F ? 2 : 1;
+    }
+    return w;
+  }
+
+  static String _clipDisp(String s, int maxW) {
+    if (_dispLen(s) <= maxW) return s;
+    final buf = StringBuffer();
+    var w = 0;
+    for (final r in s.runes) {
+      final dw = r > 0x7F ? 2 : 1;
+      if (w + dw > maxW) break;
+      buf.writeCharCode(r);
+      w += dw;
+    }
+    return buf.toString();
+  }
+
   static String _lr(String left, String right, [int width = plainWidth]) {
-    final l = left.length > width ? left.substring(0, width) : left;
-    final r = right.length > width ? right.substring(right.length - width) : right;
-    final gap = width - l.length - r.length;
+    final l = _clipDisp(left, width);
+    var r = right;
+    // Keep right side intact when possible; clip from left of right token.
+    while (_dispLen(r) > width) {
+      r = r.substring(1);
+    }
+    final gap = width - _dispLen(l) - _dispLen(r);
     if (gap <= 0) {
       return '$l $r';
     }
@@ -623,7 +667,7 @@ class ReceiptBuilderService {
       if (padded != image.width) {
         image = img.copyResize(image, width: padded);
       }
-      // Same as P9 built-in: dark-background logos need invert so the glyph burns black.
+      // Same as built-in thermal: dark-background logos need invert so the glyph burns black.
       return _toThermalMono(image);
     } catch (_) {
       return null;

@@ -40,7 +40,7 @@ alwaysApply: true
 ## 5. GAS
 
 - 5.0 的 `appendLedger_` / 统一 Ledger **不能**原样贴进 4.0；4.0 是 `ExpenseLedger` + `appendRecord_`。
-- 改 4.0 `apps_script/` 可以写本地；**clasp 现网须用户点头**。
+- 改 4.0 `gas/` 可以写本地；**clasp 现网须用户点头**。
 - 只改 APK / 本地库时，云端不同步 `kind`/`currency` 会丢字段——上线六币种同步要同时改对应线 GAS。
 
 ## 6. 沟通 / 打包耗时
@@ -48,9 +48,6 @@ alwaysApply: true
 - Release 编失败要**立刻**说原因（Kotlin），不要沉默拖十几分钟。
 - **禁止**失败后再自动 pin / clean / 再打。用户 2026-08-18：**报错就停下，不要再次多尝试浪费时间。**
 
-## 7. v1 / api22（纠正旧记忆）
+## 7. v1 不在本目录打
 
-- **旧错误说法**：「v1 无 OTA、只 adb」——**作废**。用户要求 v1 也要在线更新。
-- V1 包名 `com.lukice.pos.v4.api22`，产物前缀已有：`lukice_pos-api22-5.0-*`，code 轨 **v1xxxxxx**（与 51 分轨；数字地板 **61000000**；作废 52）。
-- **禁止**让 V1 用 ABI=v7a 就走 `platform=p9`（会扫到普通 P9 包，包名不同装不上/装错）。须独立 `platform=api22`（或按 applicationId 识别）。
-- 打 APK 走 `merchant/` + `pack_upload/release_api22_50.sh`（**会 pin 2.2**）；上传 5.0 夹 + 前缀 api22。总表 `pack-all-lines.mdc`。
+v1 源码/打包在 **`07_merchant_v1/`**。本目录只打 P9/手机（51）。现网 OTA 仍由本线 GAS 的 `platform=api22` 扫 `lukice_pos-api22-5.0-*`（未点头不要 clasp）。禁止用 5.0 `merchant/` 打 v1。

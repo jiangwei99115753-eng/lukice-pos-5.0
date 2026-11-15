@@ -7,6 +7,7 @@ import '../../core/config/sync_policy.dart';
 import '../../core/errors/app_error_codes.dart';
 import '../../core/services/sales/sale_pricing_service.dart';
 import '../../core/services/sync/daily_upload_budget.dart';
+import '../../core/services/sync/sync_upload_policy.dart';
 import '../../domain/entities/expense_entity.dart';
 import '../../domain/repositories/expense_repository.dart';
 import '../../domain/usecases/params/create_expense_params.dart';
@@ -124,40 +125,160 @@ class ExpenseRepositoryImpl implements ExpenseRepository {
         userId: session.user.id,
         limit: SyncPolicy.batchSize,
       );
-      var syncedCount = 0;
-      for (final expense in pendingExpenses) {
-        if (budget.isExhausted) {
-          await _localDatasource.markFailed(
-            expenseId: expense.id,
-            error: AppErrors.warningOf(AppErrors.dailyUploadLimit),
-            nextAttemptAt: DailyUploadBudget.nextUtcMidnight(),
-          );
-          return Result.failureCode(AppErrors.dailyUploadLimit);
-        }
-        try {
-          final uploadedAt = await _remoteDatasource.uploadExpense(token: session.token, expense: expense);
-          await _localDatasource.markSynced(expenseId: expense.id, uploadedAt: uploadedAt);
-          await budget.recordSuccess();
-          syncedCount += 1;
-        } catch (error) {
-          final code = AppErrors.normalize(error);
-          await _localDatasource.markFailed(
-            expenseId: expense.id,
-            error: AppErrors.warningFrom(error),
-            nextAttemptAt: code == AppErrors.dailyUploadLimit.code
-                ? DailyUploadBudget.nextUtcMidnight()
-                : null,
-          );
-          if (code == AppErrors.dailyUploadLimit.code) {
-            return Result.failureCode(AppErrors.dailyUploadLimit);
-          }
-        }
+      if (pendingExpenses.isEmpty) {
+        return Result.success(0);
       }
 
+      final syncedCount = await _uploadExpenseChunk(
+        session: session,
+        budget: budget,
+        expenses: pendingExpenses,
+      );
       return Result.success(syncedCount);
     } catch (error) {
       return Result.failure(_message(error));
     }
+  }
+
+  Future<int> _uploadExpenseChunk({
+    required AuthSessionModel session,
+    required DailyUploadBudget budget,
+    required List<ExpenseModel> expenses,
+  }) async {
+    for (var attempt = 1; attempt <= 3; attempt++) {
+      try {
+        final results = await _remoteDatasource.uploadExpensesBatch(
+          token: session.token,
+          expenses: expenses,
+        );
+        return _applyExpenseUploadResults(
+          session: session,
+          budget: budget,
+          expenses: expenses,
+          results: results,
+        );
+      } catch (error) {
+        if (isTransientUploadError(error) && attempt < 3) {
+          await Future<void>.delayed(transientRetryDelay(attempt));
+          continue;
+        }
+        var syncedCount = 0;
+        for (final expense in expenses) {
+          if (budget.isExhausted) {
+            await _markExpenseDailyLimit(expense.id);
+            return syncedCount;
+          }
+          if (await _uploadOneExpense(session: session, budget: budget, expense: expense)) {
+            syncedCount += 1;
+          }
+        }
+        return syncedCount;
+      }
+    }
+    return 0;
+  }
+
+  Future<int> _applyExpenseUploadResults({
+    required AuthSessionModel session,
+    required DailyUploadBudget budget,
+    required List<ExpenseModel> expenses,
+    required List<ExpenseUploadResult> results,
+  }) async {
+    final resultsById = {for (final row in results) row.id: row};
+    var syncedCount = 0;
+    for (final expense in expenses) {
+      if (budget.isExhausted) {
+        await _markExpenseDailyLimit(expense.id);
+        break;
+      }
+      final result = resultsById[expense.id];
+      if (result != null && result.ok) {
+        await _localDatasource.markSynced(expenseId: expense.id, uploadedAt: result.uploadedAt!);
+        if (!result.duplicate) {
+          await budget.recordSuccess();
+        }
+        syncedCount += 1;
+        continue;
+      }
+      if (result?.error != null &&
+          await _reconcileExpenseOrMarkFailed(
+            session: session,
+            budget: budget,
+            expense: expense,
+            error: result!.error!,
+          )) {
+        syncedCount += 1;
+        continue;
+      }
+      if (await _uploadOneExpense(session: session, budget: budget, expense: expense)) {
+        syncedCount += 1;
+      }
+    }
+    return syncedCount;
+  }
+
+  Future<bool> _uploadOneExpense({
+    required AuthSessionModel session,
+    required DailyUploadBudget budget,
+    required ExpenseModel expense,
+  }) async {
+    Object? lastError;
+    for (var attempt = 1; attempt <= 3; attempt++) {
+      try {
+        final uploadedAt = await _remoteDatasource.uploadExpense(token: session.token, expense: expense);
+        await _localDatasource.markSynced(expenseId: expense.id, uploadedAt: uploadedAt);
+        await budget.recordSuccess();
+        return true;
+      } catch (error) {
+        lastError = error;
+        if (isTransientUploadError(error) && attempt < 3) {
+          await Future<void>.delayed(transientRetryDelay(attempt));
+          continue;
+        }
+        break;
+      }
+    }
+    return _reconcileExpenseOrMarkFailed(
+      session: session,
+      budget: budget,
+      expense: expense,
+      error: lastError ?? 'Sync failed',
+    );
+  }
+
+  Future<bool> _reconcileExpenseOrMarkFailed({
+    required AuthSessionModel session,
+    required DailyUploadBudget budget,
+    required ExpenseModel expense,
+    required Object error,
+  }) async {
+    final code = AppErrors.normalize(error);
+    if (!AppErrors.isSessionExpiredCode(code) && code != AppErrors.dailyUploadLimit.code) {
+      try {
+        final uploadedAt = await _remoteDatasource.uploadExpense(token: session.token, expense: expense);
+        await _localDatasource.markSynced(expenseId: expense.id, uploadedAt: uploadedAt);
+        return true;
+      } catch (_) {
+        // Still failing — fall through to markFailed.
+      }
+    }
+
+    await _localDatasource.markFailed(
+      expenseId: expense.id,
+      error: AppErrors.warningFrom(error),
+      nextAttemptAt: code == AppErrors.dailyUploadLimit.code
+          ? DailyUploadBudget.nextUtcMidnight()
+          : transientNextAttemptAt(error),
+    );
+    return false;
+  }
+
+  Future<void> _markExpenseDailyLimit(String expenseId) async {
+    await _localDatasource.markFailed(
+      expenseId: expenseId,
+      error: AppErrors.warningOf(AppErrors.dailyUploadLimit),
+      nextAttemptAt: DailyUploadBudget.nextUtcMidnight(),
+    );
   }
 
   Future<AuthSessionModel> _requireSession() async {

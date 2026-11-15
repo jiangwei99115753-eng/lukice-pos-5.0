@@ -2,15 +2,6 @@
 *.log
 **/node_modules/
 
-# Server
-server/node_modules/
-server/dist/
-server/.env
-server/.env.*
-server/secrets/
-server/*.log
-server/src/_deploy_staging/
-
 # Pulled error snapshots (local only)
 logs/
 
@@ -18,15 +9,6 @@ logs/
 releases/**/*.apk
 releases/**/*.tgz
 releases/**/*.zip
-
-# Admin Flutter
-admin/.dart_tool/
-admin/build/
-admin/.flutter-plugins
-admin/.flutter-plugins-dependencies
-admin/.idea/
-admin/linux/flutter/ephemeral/
-admin/macos/Flutter/ephemeral/
 
 # Merchant Flutter
 merchant/.dart_tool/
@@ -41,3 +23,5 @@ merchant/.venv_img/
 # clasp / local backups
 .clasp.json.bak
 .clasp.webapp.json.bak
+
+# 管理端 + Server 已迁到 LukicePOS/06_admin_5.0/（见根 README.md Git 说明）

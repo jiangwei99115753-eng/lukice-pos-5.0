@@ -121,6 +121,21 @@ void main() {
     expect(MenuCodePrefix.allowsForUser('a', shopAdminLj), isFalse);
     expect(MenuCodePrefix.allowsForUser('d1000001', shopAdminLj), isFalse);
 
+    const thai50 = AppUserEntity(
+      id: 'm-j1j3',
+      phone: '2023392228',
+      displayName: 'Thai restaurant 5.0',
+      role: UserRole.admin,
+      allowedMenuPrefixes: 'j1+j3',
+    );
+    expect(MenuCodePrefix.allowsForUser('j1000001', thai50), isTrue);
+    expect(MenuCodePrefix.allowsForUser('j3000001', thai50), isTrue);
+    expect(MenuCodePrefix.allowsForUser('j3', thai50), isTrue);
+    expect(MenuCodePrefix.allowsForUser('j', thai50), isFalse);
+    expect(MenuCodePrefix.allows('j', const ['j1', 'j3']), isFalse);
+    expect(MenuCodePrefix.allowsForUser('l1000001', thai50), isFalse);
+    expect(MenuCodePrefix.allowsForUser('j2000001', thai50), isFalse);
+
     const shopAdminAll = AppUserEntity(
       id: 'm-all',
       phone: '2094184265',

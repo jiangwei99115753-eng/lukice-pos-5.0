@@ -34,11 +34,85 @@ const INBOUND_SECRET = String(process.env.WA_INBOUND_SECRET || BRIDGE_TOKEN || '
 
 fs.mkdirSync(AUTH_DIR, { recursive: true });
 
+// --- Repetitive Error Deduplication & Rate Limiter (防刷聚合器: 1000次合并为1次) ---
+const _origConsoleError = console.error;
+const _origConsoleWarn = console.warn;
+const suppressedErrorCounts = new Map();
+
+function deduplicatedLog(origFn, prefix, args) {
+  const fullText = args
+    .map((a) => (typeof a === 'string' ? a : a?.stack || a?.message || JSON.stringify(a)))
+    .join(' ');
+  const isRepetitivePattern = /Bad MAC|MessageCounterError|Failed to decrypt message/i.test(fullText);
+  if (!isRepetitivePattern) {
+    return origFn.apply(console, args);
+  }
+
+  const fpMatch = fullText.match(/(Bad MAC|MessageCounterError|Failed to decrypt message[^\n]*)/i);
+  const fp = fpMatch ? fpMatch[1].trim() : fullText.slice(0, 80);
+
+  const now = Date.now();
+  let entry = suppressedErrorCounts.get(fp);
+  if (!entry || now - entry.startTime > 60000) {
+    if (entry && entry.count > 1) {
+      console.log(`[WA-THROTTLE] Previous "${fp}" repeated ${entry.count} times in last 60s.`);
+    }
+    suppressedErrorCounts.set(fp, { count: 1, startTime: now });
+    return origFn.apply(console, [`${prefix} [1st occurrence]:`, ...args]);
+  } else {
+    entry.count += 1;
+  }
+}
+
+setInterval(() => {
+  const now = Date.now();
+  for (const [fp, entry] of suppressedErrorCounts.entries()) {
+    if (entry.count > 1 && now - entry.startTime >= 55000) {
+      console.log(`[WA-THROTTLE] Error "${fp}" repeated ${entry.count} times in last 60s.`);
+      suppressedErrorCounts.delete(fp);
+    }
+  }
+}, 30000);
+
+console.error = function (...args) {
+  deduplicatedLog(_origConsoleError, '[ERROR]', args);
+};
+console.warn = function (...args) {
+  deduplicatedLog(_origConsoleWarn, '[WARN]', args);
+};
+
 let sock = null;
 let lastQrDataUrl = null;
 let waReady = false;
 let lastError = '';
 let starting = false;
+/** 401 logged out: stay up so a human can scan. Do not exit-loop. */
+let loggedOut = false;
+let notReadySince = 0;
+/** Stuck with creds still on disk and no QR. systemd Restart=always brings it back. */
+const STUCK_EXIT_MS = 90_000;
+
+function credsExist() {
+  try {
+    return fs.existsSync(path.join(AUTH_DIR, 'creds.json'));
+  } catch (_e) {
+    return false;
+  }
+}
+
+setInterval(() => {
+  if (waReady || lastQrDataUrl || loggedOut || !credsExist()) {
+    notReadySince = 0;
+    return;
+  }
+  if (!notReadySince) {
+    notReadySince = Date.now();
+    return;
+  }
+  if (Date.now() - notReadySince < STUCK_EXIT_MS) return;
+  console.log('WhatsApp stuck not-ready without QR, exit for systemd restart');
+  process.exit(1);
+}, 15_000);
 
 function authOk(req) {
   if (!BRIDGE_TOKEN) return true;
@@ -171,13 +245,42 @@ async function forwardInbound(msg) {
     if (!reply) return;
     const to = msg.key?.participant || remote;
     if (!to || to === 'status@broadcast') return;
-    await sock.sendMessage(to, { text: reply }).catch(() => {});
+    const inboundSent = await sock.sendMessage(to, { text: reply }).catch(() => null);
+    rememberSentMessage(inboundSent?.key?.id, reply);
   } catch (e) {
     console.warn('inbound webhook failed', e);
   }
 }
 
 const lidCache = new Map();
+/** Last 256 outgoing texts. Baileys retries after a prekey reset need the original body. */
+const recentMessages = new Map();
+const RECENT_MSG_MAX = 256;
+
+function rememberSentMessage(id, text) {
+  if (!id) return;
+  recentMessages.set(String(id), { conversation: String(text || '') });
+  while (recentMessages.size > RECENT_MSG_MAX) {
+    recentMessages.delete(recentMessages.keys().next().value);
+  }
+}
+
+async function getRecentMessage(key) {
+  const id = key && key.id ? String(key.id) : '';
+  if (!id) return undefined;
+  return recentMessages.get(id);
+}
+
+async function rememberLidMapping(pnJid, lid) {
+  try {
+    const map = sock?.signalRepository?.lidMapping;
+    if (map?.storeLIDPNMappings) {
+      await map.storeLIDPNMappings([{ lid, pn: pnJid }]);
+    } else if (map?.storeLIDPNMapping) {
+      await map.storeLIDPNMapping(lid, pnJid);
+    }
+  } catch (_e) {}
+}
 
 async function resolveSendJid(toRaw) {
   const jid = normalizeTo(toRaw);
@@ -186,9 +289,17 @@ async function resolveSendJid(toRaw) {
   if (!/@s\.whatsapp\.net$/i.test(jid)) return jid;
   if (lidCache.has(jid)) return lidCache.get(jid);
   try {
-    const info = await sock.onWhatsApp(jid);
-    const lid = info && info[0] && info[0].lid ? String(info[0].lid).trim() : '';
+    let lid = '';
+    try {
+      const mapped = await sock.signalRepository?.lidMapping?.getLIDForPN?.(jid);
+      if (mapped) lid = String(mapped).trim();
+    } catch (_e) {}
+    if (!lid) {
+      const info = await sock.onWhatsApp(jid);
+      lid = info && info[0] && info[0].lid ? String(info[0].lid).trim() : '';
+    }
     const out = lid ? (lid.includes('@') ? lid : `${lid}@lid`) : jid;
+    if (out.endsWith('@lid')) await rememberLidMapping(jid, out);
     lidCache.set(jid, out);
     return out;
   } catch (e) {
@@ -215,6 +326,7 @@ async function sendText(toRaw, text) {
     const body =
       chunks.length > 1 ? `[${i + 1}/${chunks.length}]\n${chunks[i]}` : chunks[i];
     const sent = await sock.sendMessage(jid, { text: body });
+    rememberSentMessage(sent?.key?.id, body);
     results.push({ i: i + 1, id: sent?.key?.id || null, jid });
     if (i < chunks.length - 1) {
       await new Promise((resolve) => setTimeout(resolve, 800));
@@ -238,6 +350,7 @@ async function startWa() {
       printQRInTerminal: false,
       syncFullHistory: false,
       markOnlineOnConnect: false,
+      getMessage: getRecentMessage,
     });
 
     sock.ev.on('creds.update', saveCreds);
@@ -267,6 +380,8 @@ async function startWa() {
       }
       if (connection === 'open') {
         waReady = true;
+        loggedOut = false;
+        notReadySince = 0;
         lastQrDataUrl = null;
         lastError = '';
         console.log('WhatsApp connected');
@@ -274,7 +389,7 @@ async function startWa() {
       if (connection === 'close') {
         waReady = false;
         const code = lastDisconnect?.error?.output?.statusCode;
-        const loggedOut = code === DisconnectReason.loggedOut;
+        loggedOut = code === DisconnectReason.loggedOut;
         lastError = `closed code=${code}`;
         console.log('WhatsApp closed', lastError, 'reconnect=', !loggedOut);
         if (!loggedOut) {

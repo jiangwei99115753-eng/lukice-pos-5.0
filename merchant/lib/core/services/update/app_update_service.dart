@@ -36,18 +36,11 @@ class AppUpdateService {
   })  : _apiClient = apiClient,
         _httpClient = httpClient;
 
-  /// SUNMI V1 (`com.lukice.pos.v4.api22`) → `api22` before ABI heuristics.
   /// P9/v7a → `p9`. Phone/arm64 → `android`. Linux/Win separate.
   static Future<String> updatePlatformName() async {
     if (Platform.isLinux) return 'linux';
     if (Platform.isWindows) return 'win';
     if (Platform.isAndroid) {
-      try {
-        final packageName = (await PackageInfo.fromPlatform()).packageName;
-        if (packageName == 'com.lukice.pos.v4.api22') {
-          return 'api22';
-        }
-      } catch (_) {}
       try {
         final abis = (await DeviceInfoPlugin().androidInfo).supportedAbis
             .map((e) => e.toLowerCase())
@@ -79,7 +72,7 @@ class AppUpdateService {
         }
         final name = p.basename(entity.path);
         final match = RegExp(
-          r'^lukice_pos-(?:p9|android|api22|linux)-[45]\.0-(\d+)\.(?:apk|zip)$',
+          r'^lukice_pos-(?:p9|android|linux)-5\.0-(\d+)\.(?:apk|zip)$',
         ).firstMatch(name);
         if (match == null) {
           await entity.delete();

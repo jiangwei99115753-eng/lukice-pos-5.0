@@ -9,6 +9,7 @@ class SyncState extends Equatable {
   final bool isSyncing;
   final SyncStatusEntity? status;
   final List<SyncQueueItemEntity> failedItems;
+  final List<SyncQueueItemEntity> pendingItems;
   final String? error;
 
   const SyncState({
@@ -17,6 +18,7 @@ class SyncState extends Equatable {
     this.isSyncing = false,
     this.status,
     this.failedItems = const [],
+    this.pendingItems = const [],
     this.error,
   });
 
@@ -26,6 +28,7 @@ class SyncState extends Equatable {
     bool? isSyncing,
     SyncStatusEntity? status,
     List<SyncQueueItemEntity>? failedItems,
+    List<SyncQueueItemEntity>? pendingItems,
     String? error,
     bool clearError = false,
   }) {
@@ -35,10 +38,11 @@ class SyncState extends Equatable {
       isSyncing: isSyncing ?? this.isSyncing,
       status: status ?? this.status,
       failedItems: failedItems ?? this.failedItems,
+      pendingItems: pendingItems ?? this.pendingItems,
       error: clearError ? null : error ?? this.error,
     );
   }
 
   @override
-  List<Object?> get props => [isConfigured, isLoading, isSyncing, status, failedItems, error];
+  List<Object?> get props => [isConfigured, isLoading, isSyncing, status, failedItems, pendingItems, error];
 }

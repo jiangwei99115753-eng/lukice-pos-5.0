@@ -46,6 +46,21 @@ class SyncRepositoryImpl implements SyncRepository {
   }
 
   @override
+  Future<Result<List<SyncQueueItemEntity>>> listUnuploadedItems() async {
+    try {
+      final session = await _authLocalDatasource.getSession();
+      if (session == null) {
+        return Result.failure('Please sign in.');
+      }
+
+      final items = await _localDatasource.listUnuploadedItems(session.user.id);
+      return Result.success(items.map((item) => item.toEntity()).toList(growable: false));
+    } catch (error) {
+      return Result.failure(_message(error));
+    }
+  }
+
+  @override
   Future<Result<void>> retryFailedItems() async {
     try {
       final session = await _authLocalDatasource.getSession();

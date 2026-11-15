@@ -175,6 +175,10 @@ class SalesLocalDatasourceImpl implements SalesLocalDatasource {
         'requiresSettlement': item.requiresSettlement ? 1 : 0,
         'supplierName': item.supplierName,
         'supplierCost': item.supplierCost,
+        'techNo': item.techNo,
+        'techName': item.techName,
+        'commissionAmount': item.commissionAmount,
+        'serviceType': item.serviceType,
       });
     }
 
@@ -304,6 +308,10 @@ class SalesLocalDatasourceImpl implements SalesLocalDatasource {
               requiresSettlement: (item['requiresSettlement'] as num?)?.toInt() == 1,
               supplierName: item['supplierName'] as String?,
               supplierCost: (item['supplierCost'] as num?)?.toDouble(),
+              techNo: item['techNo'] as String?,
+              techName: item['techName'] as String?,
+              commissionAmount: (item['commissionAmount'] as num?)?.toDouble(),
+              serviceType: item['serviceType'] as String?,
             ),
           )
           .toList(growable: false),

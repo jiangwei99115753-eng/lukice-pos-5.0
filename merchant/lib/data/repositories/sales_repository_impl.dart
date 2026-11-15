@@ -8,6 +8,7 @@ import '../../core/errors/app_error_codes.dart';
 import '../../core/services/report/company_full_report_cache.dart';
 import '../../core/services/sales/sale_pricing_service.dart';
 import '../../core/services/sync/daily_upload_budget.dart';
+import '../../core/services/sync/sync_upload_policy.dart';
 import '../../domain/entities/sale_entity.dart';
 import '../../domain/entities/sale_item_entity.dart';
 import '../../domain/repositories/sales_repository.dart';
@@ -84,6 +85,10 @@ class SalesRepositoryImpl implements SalesRepository {
                 requiresSettlement: item.product.requiresSettlement,
                 supplierName: item.product.supplierName,
                 supplierCost: item.product.supplierCost,
+                techNo: item.techNo,
+                techName: item.techName,
+                commissionAmount: item.commissionAmount,
+                serviceType: item.serviceType,
               ),
             )
             .toList(growable: false),
@@ -124,40 +129,160 @@ class SalesRepositoryImpl implements SalesRepository {
         userId: session.user.id,
         limit: SyncPolicy.batchSize,
       );
-      var syncedCount = 0;
-      for (final sale in pendingSales) {
-        if (budget.isExhausted) {
-          await _localDatasource.markFailed(
-            saleId: sale.id,
-            error: AppErrors.warningOf(AppErrors.dailyUploadLimit),
-            nextAttemptAt: DailyUploadBudget.nextUtcMidnight(),
-          );
-          return Result.failureCode(AppErrors.dailyUploadLimit);
-        }
-        try {
-          final uploadedAt = await _remoteDatasource.uploadSale(token: session.token, sale: sale);
-          await _localDatasource.markSynced(saleId: sale.id, uploadedAt: uploadedAt);
-          await budget.recordSuccess();
-          syncedCount += 1;
-        } catch (error) {
-          final code = AppErrors.normalize(error);
-          await _localDatasource.markFailed(
-            saleId: sale.id,
-            error: AppErrors.warningFrom(error),
-            nextAttemptAt: code == AppErrors.dailyUploadLimit.code
-                ? DailyUploadBudget.nextUtcMidnight()
-                : null,
-          );
-          if (code == AppErrors.dailyUploadLimit.code) {
-            return Result.failureCode(AppErrors.dailyUploadLimit);
-          }
-        }
+      if (pendingSales.isEmpty) {
+        return Result.success(0);
       }
 
+      final syncedCount = await _uploadSalesChunk(
+        session: session,
+        budget: budget,
+        sales: pendingSales,
+      );
       return Result.success(syncedCount);
     } catch (error) {
       return Result.failure(_message(error));
     }
+  }
+
+  Future<int> _uploadSalesChunk({
+    required AuthSessionModel session,
+    required DailyUploadBudget budget,
+    required List<SaleModel> sales,
+  }) async {
+    for (var attempt = 1; attempt <= 3; attempt++) {
+      try {
+        final results = await _remoteDatasource.uploadSalesBatch(
+          token: session.token,
+          sales: sales,
+        );
+        return _applySalesUploadResults(
+          session: session,
+          budget: budget,
+          sales: sales,
+          results: results,
+        );
+      } catch (error) {
+        if (isTransientUploadError(error) && attempt < 3) {
+          await Future<void>.delayed(transientRetryDelay(attempt));
+          continue;
+        }
+        var syncedCount = 0;
+        for (final sale in sales) {
+          if (budget.isExhausted) {
+            await _markSaleDailyLimit(sale.id);
+            return syncedCount;
+          }
+          if (await _uploadOneSale(session: session, budget: budget, sale: sale)) {
+            syncedCount += 1;
+          }
+        }
+        return syncedCount;
+      }
+    }
+    return 0;
+  }
+
+  Future<int> _applySalesUploadResults({
+    required AuthSessionModel session,
+    required DailyUploadBudget budget,
+    required List<SaleModel> sales,
+    required List<SaleUploadResult> results,
+  }) async {
+    final resultsById = {for (final row in results) row.id: row};
+    var syncedCount = 0;
+    for (final sale in sales) {
+      if (budget.isExhausted) {
+        await _markSaleDailyLimit(sale.id);
+        break;
+      }
+      final result = resultsById[sale.id];
+      if (result != null && result.ok) {
+        await _localDatasource.markSynced(saleId: sale.id, uploadedAt: result.uploadedAt!);
+        if (!result.duplicate) {
+          await budget.recordSuccess();
+        }
+        syncedCount += 1;
+        continue;
+      }
+      if (result?.error != null &&
+          await _reconcileSaleOrMarkFailed(
+            session: session,
+            budget: budget,
+            sale: sale,
+            error: result!.error!,
+          )) {
+        syncedCount += 1;
+        continue;
+      }
+      if (await _uploadOneSale(session: session, budget: budget, sale: sale)) {
+        syncedCount += 1;
+      }
+    }
+    return syncedCount;
+  }
+
+  Future<bool> _uploadOneSale({
+    required AuthSessionModel session,
+    required DailyUploadBudget budget,
+    required SaleModel sale,
+  }) async {
+    Object? lastError;
+    for (var attempt = 1; attempt <= 3; attempt++) {
+      try {
+        final uploadedAt = await _remoteDatasource.uploadSale(token: session.token, sale: sale);
+        await _localDatasource.markSynced(saleId: sale.id, uploadedAt: uploadedAt);
+        await budget.recordSuccess();
+        return true;
+      } catch (error) {
+        lastError = error;
+        if (isTransientUploadError(error) && attempt < 3) {
+          await Future<void>.delayed(transientRetryDelay(attempt));
+          continue;
+        }
+        break;
+      }
+    }
+    return _reconcileSaleOrMarkFailed(
+      session: session,
+      budget: budget,
+      sale: sale,
+      error: lastError ?? 'Sync failed',
+    );
+  }
+
+  Future<bool> _reconcileSaleOrMarkFailed({
+    required AuthSessionModel session,
+    required DailyUploadBudget budget,
+    required SaleModel sale,
+    required Object error,
+  }) async {
+    final code = AppErrors.normalize(error);
+    if (!AppErrors.isSessionExpiredCode(code) && code != AppErrors.dailyUploadLimit.code) {
+      try {
+        final uploadedAt = await _remoteDatasource.uploadSale(token: session.token, sale: sale);
+        await _localDatasource.markSynced(saleId: sale.id, uploadedAt: uploadedAt);
+        return true;
+      } catch (_) {
+        // Still failing — fall through to markFailed.
+      }
+    }
+
+    await _localDatasource.markFailed(
+      saleId: sale.id,
+      error: AppErrors.warningFrom(error),
+      nextAttemptAt: code == AppErrors.dailyUploadLimit.code
+          ? DailyUploadBudget.nextUtcMidnight()
+          : transientNextAttemptAt(error),
+    );
+    return false;
+  }
+
+  Future<void> _markSaleDailyLimit(String saleId) async {
+    await _localDatasource.markFailed(
+      saleId: saleId,
+      error: AppErrors.warningOf(AppErrors.dailyUploadLimit),
+      nextAttemptAt: DailyUploadBudget.nextUtcMidnight(),
+    );
   }
 
   @override
@@ -234,6 +359,10 @@ class SalesRepositoryImpl implements SalesRepository {
                 requiresSettlement: item.requiresSettlement,
                 supplierName: item.supplierName,
                 supplierCost: item.supplierCost,
+                techNo: item.techNo,
+                techName: item.techName,
+                commissionAmount: item.commissionAmount != null ? -item.commissionAmount! : null,
+                serviceType: item.serviceType,
               ),
             )
             .toList(growable: false),

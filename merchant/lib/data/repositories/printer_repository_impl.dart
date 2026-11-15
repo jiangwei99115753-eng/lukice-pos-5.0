@@ -15,6 +15,7 @@ import '../../core/platform/app_runtime.dart';
 import '../../core/services/menu/menu_localized_text.dart';
 import '../../core/services/printer/network_esc_pos_scanner.dart';
 import '../../core/services/printer/receipt_builder_service.dart';
+import '../../domain/entities/auth_session_entity.dart';
 import '../../domain/entities/fx_exchange_entity.dart';
 import '../../domain/entities/printer_profile_entity.dart';
 import '../../domain/entities/receipt_shop_info.dart';
@@ -31,10 +32,10 @@ class PrinterRepositoryImpl implements PrinterRepository {
   static const _paperPrefsKey = 'printer_paper_width_prefs';
   static const _builtInChannel = MethodChannel('com.lukice.pos.v4/built_in_printer');
 
-  /// P9 default built-in printer (58mm thermal).
+  /// 本机热敏（P9 ThermalPrinter）。无偏好时默认本机。
   static const builtInPrinter = PrinterProfileEntity(
     id: 'built-in',
-    name: 'P9 built-in printer',
+    name: 'Built-in printer',
     connectionKind: PrinterConnectionKind.builtIn,
     paperWidth: PrinterPaperWidth.mm58,
   );
@@ -144,7 +145,7 @@ class PrinterRepositoryImpl implements PrinterRepository {
                   : fallback);
     }
 
-    // Android: always list P9 built-in.
+    // Android: always list built-in thermal.
     if (_isAndroid) {
       addProfile(
         PrinterProfileEntity(
@@ -293,8 +294,9 @@ class PrinterRepositoryImpl implements PrinterRepository {
         await _clearStationMemory(otherRole);
       }
 
-      await _persistStation(role, printer);
-      _setStationMemory(role, printer);
+      final normalized = _normalizeBuiltInProfile(printer);
+      await _persistStation(role, normalized);
+      _setStationMemory(role, normalized);
 
       return Result.success(null);
     } on PrinterException catch (error) {
@@ -595,6 +597,19 @@ class PrinterRepositoryImpl implements PrinterRepository {
     return ReceiptStrings.of(AppLocale.fromCode(raw));
   }
 
+  String _localizedMachineLabel(AuthSessionEntity session, ReceiptStrings strings) {
+    final n = session.machineNo;
+    if (n != null && n > 0) {
+      return strings.machineN(n);
+    }
+    final raw = session.machineLabel.trim();
+    final match = RegExp(r'(\d+)').firstMatch(raw);
+    if (match != null) {
+      return strings.machineN(int.parse(match.group(1)!));
+    }
+    return raw;
+  }
+
   AppLocale _menuLocale() {
     final ui = AppLocale.fromCode(_sharedPreferences.getString(LocalePrefs.ui));
     final raw = _sharedPreferences.getString(LocalePrefs.menu);
@@ -680,7 +695,8 @@ class PrinterRepositoryImpl implements PrinterRepository {
     final staffName = session.user.displayName.trim().isNotEmpty
         ? session.user.displayName.trim()
         : session.user.phone.trim();
-    final machine = session.machineLabel.trim();
+    final strings = _receiptStrings();
+    final machine = _localizedMachineLabel(session, strings);
     final staffLabel = staffName.isEmpty
         ? machine
         : (machine.isEmpty ? staffName : '$staffName · $machine');
@@ -699,8 +715,8 @@ class PrinterRepositoryImpl implements PrinterRepository {
         final data = await rootBundle.load(ReceiptShopInfo.logoAsset);
         final decoded = img.decodeImage(data.buffer.asUint8List());
         if (decoded != null) {
-          // Compact mark on 58mm (~96px); large logos waste paper length.
-          final resized = img.copyResize(decoded, width: 150);
+          // Compact mark on 58mm (~96px); match 52200007.
+          final resized = img.copyResize(decoded, width: 120);
           logoBytes = Uint8List.fromList(img.encodePng(resized));
         }
       } catch (_) {
@@ -917,10 +933,26 @@ class PrinterRepositoryImpl implements PrinterRepository {
     try {
       final map = jsonDecode(json) as Map<String, dynamic>;
 
-      return PrinterProfileModel.fromJson(map).toEntity();
+      return _normalizeBuiltInProfile(PrinterProfileModel.fromJson(map).toEntity());
     } catch (_) {
       return null;
     }
+  }
+
+  PrinterProfileEntity _normalizeBuiltInProfile(PrinterProfileEntity printer) {
+    if (printer.id != builtInPrinter.id) {
+      return printer;
+    }
+    return PrinterProfileEntity(
+      id: builtInPrinter.id,
+      name: builtInPrinter.name,
+      connectionKind: PrinterConnectionKind.builtIn,
+      paperWidth: printer.paperWidth,
+      address: printer.address,
+      port: printer.port,
+      serviceUuid: printer.serviceUuid,
+      characteristicUuid: printer.characteristicUuid,
+    );
   }
 
   @override

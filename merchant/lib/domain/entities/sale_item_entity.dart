@@ -11,6 +11,10 @@ class SaleItemEntity extends Equatable {
   final bool requiresSettlement;
   final String? supplierName;
   final double? supplierCost;
+  final String? techNo;
+  final String? techName;
+  final double? commissionAmount;
+  final String? serviceType;
 
   const SaleItemEntity({
     required this.id,
@@ -23,6 +27,10 @@ class SaleItemEntity extends Equatable {
     this.requiresSettlement = false,
     this.supplierName,
     this.supplierCost,
+    this.techNo,
+    this.techName,
+    this.commissionAmount,
+    this.serviceType,
   });
 
   @override
@@ -37,5 +45,9 @@ class SaleItemEntity extends Equatable {
         requiresSettlement,
         supplierName,
         supplierCost,
+        techNo,
+        techName,
+        commissionAmount,
+        serviceType,
       ];
 }

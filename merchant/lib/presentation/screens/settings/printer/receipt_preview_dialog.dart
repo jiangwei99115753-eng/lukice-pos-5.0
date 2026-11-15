@@ -9,7 +9,7 @@ import '../../../providers/auth/auth_notifier.dart';
 import '../../../providers/locale/locale_notifier.dart';
 import '../../../widgets/receipt_paper_preview.dart';
 
-/// On-screen sample receipt (same plain-text layout as P9 built-in print).
+/// On-screen sample receipt (same plain-text layout as built-in thermal print).
 class ReceiptPreviewDialog {
   ReceiptPreviewDialog._();
 

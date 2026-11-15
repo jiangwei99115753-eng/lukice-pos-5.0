@@ -398,6 +398,12 @@ abstract final class AppErrors {
     return RegExp(r'^\d{5}$').hasMatch(value.trim());
   }
 
+  /// Cloud token invalid / expired (validateSession 00105 or upload 00114).
+  static bool isSessionExpiredCode(Object? error) {
+    final code = normalize(error);
+    return code == sessionExpired.code || code == adminSessionExpired.code;
+  }
+
   static String codeOf(AppErrorCode error) => error.code;
 
   static String? meaningOf(String code) => _byCode[normalize(code)]?.meaning;
@@ -432,6 +438,12 @@ abstract final class AppErrors {
 
     if (raw.contains('网络打印失败') || raw.contains('Network print failed')) {
       return networkPrintFailed.code;
+    }
+    if (        raw.contains('ThermalPrinter') ||
+        raw.contains('IThermalPrinter') ||
+        raw.contains('Built-in print') ||
+        raw.contains('built-in print')) {
+      return builtInPrintFailed.code;
     }
     if (raw.startsWith('Selection saved locally but not uploaded')) {
       return menuSelectionUploadFailed.code;

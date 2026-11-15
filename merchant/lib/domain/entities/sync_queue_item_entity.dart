@@ -10,6 +10,8 @@ class SyncQueueItemEntity extends Equatable {
   final DateTime? nextAttemptAt;
   final DateTime createdAt;
   final DateTime updatedAt;
+  final double? amount;
+  final String? detail;
 
   const SyncQueueItemEntity({
     required this.id,
@@ -21,6 +23,8 @@ class SyncQueueItemEntity extends Equatable {
     required this.updatedAt,
     this.lastError,
     this.nextAttemptAt,
+    this.amount,
+    this.detail,
   });
 
   bool get isFailed => status == 'failed';
@@ -43,5 +47,7 @@ class SyncQueueItemEntity extends Equatable {
         nextAttemptAt,
         createdAt,
         updatedAt,
+        amount,
+        detail,
       ];
 }

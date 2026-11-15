@@ -1,0 +1,24 @@
+---
+description: flutter_pos-main 为全 POS 版本共同源码真源（用户指定）
+alwaysApply: true
+---
+
+# 源码真源 — flutter_pos-main
+
+**用户指定（2026-08-18）：** 所有 Lukice POS 产品线（2.0 / 4.0 / 5.0 / v1 等）均从 **`flutter_pos-main`** 改出；查 lineage、恢复丢失逻辑、对照原始架构时 **优先此目录**。
+
+| 路径 | 含义 |
+|------|------|
+| **`~/Downloads/flutter_pos-main`** | **共同祖先 / 原始 Flutter POS 源码**（Clean Architecture：`lib/app|core|data|domain|presentation`） |
+| `LukicePOS/02_merchant_2.0/lukice_pos_p9/` | 2.0 现网工程（自 flutter_pos-main 演化） |
+| `LukicePOS/04_merchant_4.0/merchant/` | 4.0 现网工程 |
+| `LukicePOS/05_merchant_5.0/merchant/` | 5.0 现网工程 |
+| `LukicePOS/07_merchant_v1/merchant/` | **v1 现网工程** |
+| `~/Downloads/lukice_pos` | 旧本机拷贝，**不是**用户认定的真源 |
+| GitHub `lukice-pos-5.0` | 2026-08-17 备份仓，**不是**历史真源 |
+
+## AI 执行
+
+1. 恢复/溯源/对比功能 → 先 diff **`flutter_pos-main`** 与对应线 `merchant/`（或 2.0 `lukice_pos_p9/`）。
+2. **禁止**默认 `Downloads/lukice_pos` 或 GitHub 为完整祖先。
+3. 现网改代码仍只动对应线目录（见 `edit-one-line-only.mdc`）；真源仅作对照，不未经用户同意覆盖现网树。

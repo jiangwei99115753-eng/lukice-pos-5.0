@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:io';
 
+import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -18,6 +20,10 @@ Future<void> main() async {
     SharedPreferences.getInstance(),
   ]);
   final sharedPreferences = initResults[1] as SharedPreferences;
+  var androidSdkInt = 0;
+  if (Platform.isAndroid) {
+    androidSdkInt = (await DeviceInfoPlugin().androidInfo).version.sdkInt;
+  }
   await DesktopWindowService.bootstrap(sharedPreferences);
   // After an upgrade, drop cached installer APKs with no UI.
   unawaited(AppUpdateService.cleanupInstalledUpdateApks());
@@ -27,6 +33,7 @@ Future<void> main() async {
     ProviderScope(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(sharedPreferences),
+        androidSdkIntProvider.overrideWithValue(androidSdkInt),
       ],
       child: const App(),
     ),

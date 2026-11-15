@@ -64,16 +64,6 @@ void main() {
     );
   }
 
-  test('verifyMenuPermissions accepts matching l+j', () {
-    expect(
-      MenuSyncPolicy.verifyMenuPermissions(
-        user: thaiUser,
-        serverAllowedMenuPrefixes: const ['l', 'j'],
-      ),
-      isTrue,
-    );
-  });
-
   test('filterForUser drops massage p for l+j staff', () {
     final filtered = MenuSyncPolicy.filterForUser(menu: sampleMenu(), user: thaiUser);
     expect(filtered.groups.map((g) => g.id), ['j', 'l']);
@@ -95,5 +85,42 @@ void main() {
       MenuSyncPolicy.hasPermittedCatalogChanges(local: local, remotePermitted: remote),
       isTrue,
     );
+  });
+
+  test('j1+j3 keeps parent group j without treating L1 as a grant', () {
+    final t = DateTime.utc(2026, 8, 18);
+    const user = AppUserEntity(
+      id: 'u-j1j3',
+      phone: '2023392228',
+      displayName: 'Thai 5.0',
+      role: UserRole.admin,
+      allowedMenuPrefixes: 'j1+j3',
+    );
+    final menu = MenuSnapshotModel(
+      version: 1,
+      syncedAt: t,
+      groups: [
+        MenuGroupEntity(id: 'j', name: 'F&B', sortOrder: 0, version: 1, updatedAt: t),
+        MenuGroupEntity(id: 'p', name: 'Massage', sortOrder: 1, version: 1, updatedAt: t),
+      ],
+      categories: [
+        MenuCategoryEntity(id: 'j1', groupId: 'j', name: 'Drinks', sortOrder: 0, version: 1, updatedAt: t),
+        MenuCategoryEntity(id: 'j2', groupId: 'j', name: 'Chinese', sortOrder: 1, version: 1, updatedAt: t),
+        MenuCategoryEntity(id: 'j3', groupId: 'j', name: 'Thai', sortOrder: 2, version: 1, updatedAt: t),
+        MenuCategoryEntity(id: 'p1', groupId: 'p', name: 'SPA', sortOrder: 0, version: 1, updatedAt: t),
+      ],
+      products: [
+        ProductEntity(id: 'j1000001', categoryId: 'j1', name: 'Water', price: 1, sortOrder: 0, version: 1, updatedAt: t),
+        ProductEntity(id: 'j2000001', categoryId: 'j2', name: 'Noodle', price: 1, sortOrder: 0, version: 1, updatedAt: t),
+        ProductEntity(id: 'j3000001', categoryId: 'j3', name: 'Pad thai', price: 1, sortOrder: 0, version: 1, updatedAt: t),
+        ProductEntity(id: 'p1000001', categoryId: 'p1', name: 'Foot', price: 1, sortOrder: 0, version: 1, updatedAt: t),
+      ],
+      selectedGroupIds: const {'j'},
+      groupSalesQuantities: const {},
+    );
+    final filtered = MenuSyncPolicy.filterForUser(menu: menu, user: user);
+    expect(filtered.groups.map((g) => g.id), ['j']);
+    expect(filtered.categories.map((c) => c.id), ['j1', 'j3']);
+    expect(filtered.products.map((p) => p.id), ['j1000001', 'j3000001']);
   });
 }

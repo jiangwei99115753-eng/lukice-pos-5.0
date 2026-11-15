@@ -78,6 +78,37 @@ class AuthNotifier extends Notifier<AuthState> {
     }
   }
 
+  /// Renew cloud session when online (sync / resume). Returns false if signed out.
+  Future<bool> refreshSessionIfOnline() async {
+    if (state.session == null) {
+      return false;
+    }
+
+    final repository = ref.read(authRepositoryProvider);
+    final result = await repository.refreshSession();
+
+    if (result.isFailure) {
+      if (AppErrors.isSessionExpiredCode(result.error)) {
+        await onSessionExpiredFromCloud();
+      }
+      return false;
+    }
+
+    final attempt = result.data;
+    if (attempt == null || attempt.session == null) {
+      await onSessionExpiredFromCloud();
+      return false;
+    }
+
+    await _applyAttempt(attempt);
+    return true;
+  }
+
+  Future<void> onSessionExpiredFromCloud() async {
+    await ref.read(authLocalDatasourceProvider).clearSession();
+    state = AuthState(error: AppErrors.warningOf(AppErrors.sessionExpired));
+  }
+
   Future<void> _hydrateLocalDeviceLock() async {
     try {
       final lock = await ref.read(authLocalDatasourceProvider).getDeviceAuthLock();

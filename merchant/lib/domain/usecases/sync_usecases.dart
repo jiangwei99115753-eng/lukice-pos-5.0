@@ -33,6 +33,17 @@ class ListFailedSyncItemsUsecase extends Usecase<Result<List<SyncQueueItemEntity
   }
 }
 
+class ListUnuploadedSyncItemsUsecase extends Usecase<Result<List<SyncQueueItemEntity>>, NoParam> {
+  final SyncRepository _repository;
+
+  ListUnuploadedSyncItemsUsecase(this._repository);
+
+  @override
+  Future<Result<List<SyncQueueItemEntity>>> call(NoParam params) {
+    return _repository.listUnuploadedItems();
+  }
+}
+
 class RetryFailedSyncItemsUsecase extends Usecase<Result<void>, NoParam> {
   final SyncRepository _repository;
 

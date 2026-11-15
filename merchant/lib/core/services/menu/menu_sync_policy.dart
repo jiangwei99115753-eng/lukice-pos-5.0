@@ -6,7 +6,7 @@ import '../../../domain/entities/app_user_entity.dart';
 import '../../../domain/entities/menu_snapshot_entity.dart';
 import 'menu_code_prefix.dart';
 
-/// Remote getMenu payload + server-side prefix list (from GAS session user).
+/// Remote getMenu payload. Prefixes are informational; Sheet/GAS already filtered [menu].
 class RemoteMenuBundle {
   const RemoteMenuBundle({
     required this.menu,
@@ -17,32 +17,12 @@ class RemoteMenuBundle {
   final List<String> serverAllowedMenuPrefixes;
 }
 
-/// 1) Verify/filter by user menu permissions · 2) diff under permission · 3) skip SQLite if unchanged.
+/// Diff remote getMenu vs local cache. Permissions live on Server → Sheet, not the device.
 class MenuSyncPolicy {
   MenuSyncPolicy._();
 
-  /// Session prefixes should match server (authoritative at getMenu time). Mismatch → still filter by [user].
-  static bool verifyMenuPermissions({
-    required AppUserEntity user,
-    required List<String> serverAllowedMenuPrefixes,
-  }) {
-    if (user.isPosAdmin) {
-      return true;
-    }
-    final sessionPrefixes = MenuCodePrefix.parse(user.allowedMenuPrefixes);
-    if (MenuCodePrefix.hasUnrestrictedDishAccess(sessionPrefixes) ||
-        MenuCodePrefix.hasUnrestrictedDishAccess(serverAllowedMenuPrefixes)) {
-      return true;
-    }
-    if (sessionPrefixes.isEmpty && serverAllowedMenuPrefixes.isEmpty) {
-      return true;
-    }
-    final sessionSet = sessionPrefixes.toSet()..removeWhere((p) => MenuCodePrefix.isFxMenuCode(p));
-    final serverSet = serverAllowedMenuPrefixes.toSet()..removeWhere((p) => MenuCodePrefix.isFxMenuCode(p));
-    return sessionSet.length == serverSet.length && sessionSet.containsAll(serverSet);
-  }
-
-  /// Drop groups/categories/products outside [user] menu prefixes (defense after GAS filter).
+  /// Optional local defense if a full unfiltered snapshot is on disk.
+  /// Products/categories follow Sheet prefixes; L1 groups are parents, not grants.
   static MenuSnapshotModel filterForUser({
     required MenuSnapshotEntity menu,
     required AppUserEntity user,
@@ -59,26 +39,30 @@ class MenuSyncPolicy {
       );
     }
 
-    final groups = menu.groups
-        .where((group) => MenuCodePrefix.allowsForUser(group.id, user))
-        .map(MenuGroupModel.fromEntity)
+    final allowedProducts = menu.products
+        .where((product) => MenuCodePrefix.allowsForUser(product.id, user))
         .toList(growable: false);
-    final groupIds = groups.map((group) => group.id).toSet();
+    final categoryIdsFromProducts = allowedProducts.map((p) => p.categoryId).toSet();
 
     final categories = menu.categories
         .where(
           (category) =>
-              groupIds.contains(category.groupId) && MenuCodePrefix.allowsForUser(category.id, user),
+              MenuCodePrefix.allowsForUser(category.id, user) ||
+              categoryIdsFromProducts.contains(category.id),
         )
         .map(MenuCategoryModel.fromEntity)
         .toList(growable: false);
     final categoryIds = categories.map((category) => category.id).toSet();
+    final groupIdsFromCategories = categories.map((category) => category.groupId).toSet();
 
-    final products = menu.products
-        .where(
-          (product) =>
-              categoryIds.contains(product.categoryId) && MenuCodePrefix.allowsForUser(product.id, user),
-        )
+    final groups = menu.groups
+        .where((group) => groupIdsFromCategories.contains(group.id))
+        .map(MenuGroupModel.fromEntity)
+        .toList(growable: false);
+    final groupIds = groups.map((group) => group.id).toSet();
+
+    final products = allowedProducts
+        .where((product) => categoryIds.contains(product.categoryId))
         .map(ProductModel.fromEntity)
         .toList(growable: false);
 

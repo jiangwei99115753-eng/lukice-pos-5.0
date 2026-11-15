@@ -185,6 +185,91 @@ class _LocalSalesReportDialogState extends ConsumerState<LocalSalesReportDialog>
                                   ),
                                 ),
                               ],
+                              if (_report!.technicianReports.isNotEmpty) ...[
+                                const SizedBox(height: AppSizes.padding),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      s.techPayrollReport,
+                                      style: const TextStyle(fontWeight: FontWeight.w800),
+                                    ),
+                                    Text(
+                                      LakAmountInput.formatLak(_report!.totalTechnicianActualPay),
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w800,
+                                        color: Theme.of(context).colorScheme.primary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                ..._report!.technicianReports.map(
+                                  (tech) => Card(
+                                    margin: const EdgeInsets.symmetric(vertical: 4),
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(AppSizes.paddingSmall),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Row(
+                                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                            children: [
+                                              Text(
+                                                '[${tech.techNo}] ${tech.techName}',
+                                                style: const TextStyle(
+                                                  fontWeight: FontWeight.bold,
+                                                  fontSize: 15,
+                                                ),
+                                              ),
+                                              Text(
+                                                LakAmountInput.formatLak(tech.actualPay),
+                                                style: TextStyle(
+                                                  fontWeight: FontWeight.w800,
+                                                  fontSize: 15,
+                                                  color: Theme.of(context).colorScheme.primary,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Row(
+                                            children: [
+                                              Text('${s.turnService}: ${tech.turnCount}'),
+                                              const SizedBox(width: 12),
+                                              Text('${s.requestService}: ${tech.requestCount}'),
+                                              if (tech.refundCount > 0) ...[
+                                                const SizedBox(width: 12),
+                                                Text(
+                                                  '${s.refunds}: ${tech.refundCount}',
+                                                  style: const TextStyle(color: Colors.red),
+                                                ),
+                                              ],
+                                            ],
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Row(
+                                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                            children: [
+                                              Text(
+                                                '${s.grossCommission}: ${LakAmountInput.formatLak(tech.totalCommission)}',
+                                                style: Theme.of(context).textTheme.bodySmall,
+                                              ),
+                                              if (tech.advanceAmount > 0)
+                                                Text(
+                                                  '${s.techAdvance}: -${LakAmountInput.formatLak(tech.advanceAmount)}',
+                                                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                                        color: Colors.red,
+                                                      ),
+                                                ),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
           ),
@@ -212,6 +297,39 @@ class _LocalSalesReportDialogState extends ConsumerState<LocalSalesReportDialog>
       }
       buf.writeln('------------------------------');
     }
+
+    if (report.technicianReports.isNotEmpty) {
+      buf
+        ..writeln('==============================')
+        ..writeln(s.techPayrollReport)
+        ..writeln('------------------------------');
+
+      for (final t in report.technicianReports) {
+        buf
+          ..writeln('[${t.techNo}] ${t.techName}')
+          ..writeln('${s.turnService}: ${t.turnCount} | ${s.requestService}: ${t.requestCount} (${s.salesCount(t.totalOrders)})')
+          ..writeln('${s.servicesTotal}: ${LakAmountInput.formatLak(t.totalServiceAmount)}')
+          ..writeln('${s.grossCommission}: ${LakAmountInput.formatLak(t.totalCommission)}');
+        if (t.refundCommission > 0) {
+          buf.writeln('${s.refunds}: -${LakAmountInput.formatLak(t.refundCommission)}');
+        }
+        if (t.advanceAmount > 0) {
+          buf.writeln('${s.techAdvance}: -${LakAmountInput.formatLak(t.advanceAmount)}');
+        }
+        buf
+          ..writeln('${s.actualPaid}: ${LakAmountInput.formatLak(t.actualPay)}')
+          ..writeln('${s.techSignature}: ____________')
+          ..writeln('------------------------------');
+      }
+
+      buf
+        ..writeln(s.technicianSummary)
+        ..writeln('${s.grossCommission}: ${LakAmountInput.formatLak(report.totalTechnicianCommission)}')
+        ..writeln('${s.techAdvance}: -${LakAmountInput.formatLak(report.totalTechnicianAdvance)}')
+        ..writeln('${s.actualPaid}: ${LakAmountInput.formatLak(report.totalTechnicianActualPay)}')
+        ..writeln('==============================');
+    }
+
     return buf.toString();
   }
 

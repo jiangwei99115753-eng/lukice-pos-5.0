@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 等待 Ubuntu SSH 可用后：删 U 盘错误 zip → Linux（merchant）→ Drive → U 盘全套 5.0。
 #
-#   bash apps_script_5.0/pack_upload/finish_merchant_50_ubuntu.sh
+#   bash LukicePOS/05_merchant_5.0/pack_upload/finish_merchant_50_ubuntu.sh
 #   BUILD_NAME=5.0.260817 BUILD_NUMBER=51013033 bash …   # 指定版本（不 bump tracker）
 #   BUMP_VERSION=1 bash …                                 # 先 bump merchant.version 再打
 #

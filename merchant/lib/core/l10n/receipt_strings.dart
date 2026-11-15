@@ -76,6 +76,16 @@ class ReceiptStrings {
   String get by => _t('By', '操作', 'ໂດຍ', 'Par', 'Bởi', '처리', 'โดย');
   String get no => _t('No', '编号', 'ເລກ', 'N°', 'Số', '번호', 'เลข');
   String get staff => _t('Staff', '员工', 'ພະນັກງານ', 'Personnel', 'Nhân viên', '직원', 'พนักงาน');
+  String get device => _t('Device', '设备', 'ອຸປະກອນ', 'Appareil', 'Thiết bị', '기기', 'อุปกรณ์');
+  String machineN(int n) => _t(
+        'Machine $n',
+        '${n}号机',
+        'ເຄື່ອງ $n',
+        'Caisse $n',
+        'Máy $n',
+        '${n}호기',
+        'เครื่อง $n',
+      );
 
   String paymentLabel(PaymentMethod method) => switch (method) {
         PaymentMethod.cash => cash,

@@ -83,7 +83,7 @@
 
 ## clasp（推送到 Google，免手贴）
 
-本机已可安装 `@google/clasp`。在 `apps_script/` 目录操作。
+本机已可安装 `@google/clasp`。在本目录（`gas/`）操作。
 
 1. **打开 Google Apps Script API**（必做一次）：  
    https://script.google.com/home/usersettings → 打开「Google Apps Script API」
@@ -93,7 +93,7 @@
 4. 写入配置：
 
 ```bash
-cd apps_script
+cd gas
 cp .clasp.json.example .clasp.json
 # 把 PASTE_SCRIPT_ID_HERE 换成真实脚本 ID
 ```
@@ -102,7 +102,7 @@ cp .clasp.json.example .clasp.json
 
 ```bash
 ./tool/clasp_push.sh
-# 等同：cd apps_script && clasp push --force
+# 等同：cd gas && clasp push --force
 ```
 
 6. 编辑器跑一次 **`setupAllOnce()`**（首次）：空 Menu 会自动 `seedMenuFromPosSystem`；清理遗留定时器；并安装菜品图 **30 分钟**自动同步。然后 **部署 → 管理部署 → 新版本**。

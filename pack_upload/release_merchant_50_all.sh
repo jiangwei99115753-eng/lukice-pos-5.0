@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# 5.0 商户全渠道发版：P9 + 手机 + api22 + Linux + U 盘（不含管理端）。
+# 5.0 商户全渠道发版：P9 + 手机 + Linux + U 盘（不含管理端）。
 #
-#   bash apps_script_5.0/pack_upload/release_merchant_50_all.sh
-#   SKIP_LINUX=1 bash ...   # Ubuntu SSH 不可用时只打安卓+api22
+#   bash LukicePOS/05_merchant_5.0/pack_upload/release_merchant_50_all.sh
+#   SKIP_LINUX=1 bash ...   # Ubuntu SSH 不可用时只打安卓
 set -euo pipefail
 
 # shellcheck source=constants.sh
@@ -29,18 +29,14 @@ TARGET=p9 BUILD_NAME="$BUILD_NAME" BUILD_NUMBER="$BUILD_NUMBER" bash "$PACK/rele
 echo "=== Step 3: Android phone ==="
 TARGET=phone BUILD_NAME="$BUILD_NAME" BUILD_NUMBER="$BUILD_NUMBER" bash "$PACK/release_android_50.sh"
 
-echo "=== Step 4: api22 (61 track) ==="
-read -r API22_NAME API22_NUMBER < <(python3 "$PACK/next_version_50.py" "$TRACKER_API22" --write)
-BUILD_NAME="$API22_NAME" BUILD_NUMBER="$API22_NUMBER" bash "$PACK/release_api22_50.sh"
-
 if [[ "$SKIP_LINUX" == "1" ]]; then
   echo "SKIP_LINUX=1 — run later: BUILD_NAME=$BUILD_NAME BUILD_NUMBER=$BUILD_NUMBER bash $PACK/release_linux_50.sh"
 else
-  echo "=== Step 5: Linux (Ubuntu) ==="
+  echo "=== Step 4: Linux (Ubuntu) ==="
   BUILD_NAME="$BUILD_NAME" BUILD_NUMBER="$BUILD_NUMBER" bash "$PACK/release_linux_50.sh"
 fi
 
-echo "=== Step 6: copy all 5.0 to USB ==="
+echo "=== Step 5: copy 5.0 to USB ==="
 bash "$PACK/usb_merchant_50.sh" copy-all || echo "WARN: USB copy failed — retry when Ubuntu+U盘在线"
 
-echo "ALL DONE merchant51=${BUILD_NAME}+${BUILD_NUMBER} api22=${API22_NAME}+${API22_NUMBER}"
+echo "ALL DONE merchant51=${BUILD_NAME}+${BUILD_NUMBER}"

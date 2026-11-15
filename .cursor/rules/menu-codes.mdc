@@ -1,0 +1,16 @@
+---
+description: 5.0 菜单编号必须分类码+6位；权限按前缀匹配
+globs: **/menu/**/*.{ts,dart,gs,json},**/menu_code_prefix.dart,**/inboundMerchantParse.ts,**/posSystemMenuSeed.json
+alwaysApply: true
+---
+
+# 菜单编号（5.0）
+
+全文：`05_merchant_5.0/docs/MENU_CODES.md`。
+
+- 大类字母（餐饮=`j`）→ 分类 `j1`/`j3` → 子分类 `j31` → 商品 **`j1000001` / `j3000001` / `j31000001`**
+- 权限 `j3` 盖住 `j31` 及其商品；`j1+j3` 必须同时盖住分类名和该分类下全部商品
+- **禁止**商品另起字母（泰国菜不要 `l`，中餐不要 `k`）
+- **禁止**用改权限（`j1+l`）代替改编号
+- 换汇 `x` 独立；不要把这次重编号推进 2.0/4.0 Sheet
+- GAS `replaceMenu` 按 code 叠加：改号时旧 code 必须 `deleted` 再 push

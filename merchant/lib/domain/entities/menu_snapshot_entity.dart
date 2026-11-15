@@ -23,12 +23,10 @@ class MenuSnapshotEntity extends Equatable {
     required this.groupSalesQuantities,
   });
 
+    /// Sheet/getMenu already authorized this catalog. Show every group.
+    /// Local hide is stop-sale on products, not picking L1 letters.
     List<MenuGroupEntity> get visibleGroups {
-    final selectedGroups = selectedGroupIds.isEmpty
-        ? groups
-        : groups.where((group) => selectedGroupIds.contains(group.id)).toList(growable: false);
-
-    return [...selectedGroups]..sort((first, second) {
+    return [...groups]..sort((first, second) {
         final salesComparison = (groupSalesQuantities[second.id] ?? 0).compareTo(groupSalesQuantities[first.id] ?? 0);
         if (salesComparison != 0) {
           return salesComparison;

@@ -172,6 +172,9 @@ EOF
 }
 
 echo "→ 创建桌面快捷方式…"
+rm -f "$DESKTOP_DIR/LukicePOS5.desktop" \
+  "$HOME/Desktop/LukicePOS5.desktop" \
+  "$HOME/Desktop/Lukice POS 5.0.desktop"
 write_desktop "$DESKTOP_DIR/lukice-pos-5.desktop"
 write_desktop "$HOME/Desktop/Lukice-POS-5.desktop"
 if command -v update-desktop-database >/dev/null 2>&1; then

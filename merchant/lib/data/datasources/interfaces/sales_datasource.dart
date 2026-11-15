@@ -51,4 +51,25 @@ abstract class SalesRemoteDatasource {
     required String token,
     required SaleModel sale,
   });
+
+  Future<List<SaleUploadResult>> uploadSalesBatch({
+    required String token,
+    required List<SaleModel> sales,
+  });
+}
+
+class SaleUploadResult {
+  const SaleUploadResult({
+    required this.id,
+    this.uploadedAt,
+    this.duplicate = false,
+    this.error,
+  });
+
+  final String id;
+  final DateTime? uploadedAt;
+  final bool duplicate;
+  final String? error;
+
+  bool get ok => error == null && uploadedAt != null;
 }

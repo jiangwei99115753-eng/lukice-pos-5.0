@@ -16,7 +16,7 @@ const SA_FOLDER_EMPTY = '1fp5apD_5WBrOrNBvlUqZC0KSsldo3g3A';
 const SA_EMAIL = 'lukice-pos-sheets@deft-idiom-361411.iam.gserviceaccount.com';
 
 // 备用直传：编辑 FILES 或使用环境变量 UPLOAD_LOCAL / UPLOAD_NAME / …
-// 路径相对 WS（apps_script_5.0），勿写 4.0 monorepo 根 build/。
+// 路径相对 WS（05_merchant_5.0），勿写 4.0 monorepo 根 build/。
 const FILES = [
   {
     local: process.env.UPLOAD_LOCAL || path.join(WS, 'merchant/build/app/outputs/flutter-apk/lukice_pos-p9-5.0-EXAMPLE.apk'),

@@ -16,6 +16,8 @@ import '../../presentation/screens/settings/account/change_password_screen.dart'
 import '../../presentation/screens/settings/error_codes/error_codes_screen.dart';
 import '../../presentation/screens/settings/exchange_rates/exchange_rates_screen.dart';
 import '../../presentation/screens/settings/printer/printer_settings_screen.dart';
+import '../../presentation/screens/settings/sync/sync_status_screen.dart';
+import '../../presentation/screens/settings/technicians/technicians_screen.dart';
 import '../../presentation/screens/settlement/settlement_products_screen.dart';
 import '../../presentation/screens/settlement/settlement_screen.dart';
 import '../../presentation/screens/transactions/transactions_screen.dart';
@@ -146,6 +148,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 },
                 routes: [
                   GoRoute(
+                    path: 'sync',
+                    builder: (context, state) => const SyncStatusScreen(),
+                  ),
+                  GoRoute(
                     path: 'printer',
                     builder: (context, state) => const PrinterSettingsScreen(),
                   ),
@@ -156,6 +162,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'account/password',
                     builder: (context, state) => const ChangePasswordScreen(),
+                  ),
+                  GoRoute(
+                    path: 'technicians',
+                    builder: (context, state) => const TechniciansScreen(),
                   ),
                 ],
               ),
@@ -182,10 +192,12 @@ class AppRoutes {
   static const settlementProducts = '/expenses/settlement/products';
   static const exchange = '/exchange';
   static const settings = '/settings';
+  static const syncSettings = '/settings/sync';
   static const printerSettings = '/settings/printer';
   static const errorCodes = '/settings/error-codes';
   static const exchangeRates = exchange;
   static const changePassword = '/settings/account/password';
+  static const technicians = '/settings/technicians';
 }
 
 bool _isAuthLocation(String location) {

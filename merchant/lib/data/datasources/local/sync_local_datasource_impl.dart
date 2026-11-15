@@ -17,8 +17,8 @@ class SyncLocalDatasourceImpl implements SyncLocalDatasource {
     final counts = await _database.rawQuery(
       '''
       SELECT
-        COALESCE(SUM(CASE WHEN entityType = 'sale' THEN 1 ELSE 0 END), 0) AS pendingSales,
-        COALESCE(SUM(CASE WHEN entityType = 'expense' THEN 1 ELSE 0 END), 0) AS pendingExpenses,
+        COALESCE(SUM(CASE WHEN entityType = 'sale' AND status = 'pending' THEN 1 ELSE 0 END), 0) AS pendingSales,
+        COALESCE(SUM(CASE WHEN entityType = 'expense' AND status = 'pending' THEN 1 ELSE 0 END), 0) AS pendingExpenses,
         COALESCE(SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END), 0) AS failedItems
       FROM SyncQueue
       WHERE userId = ?
@@ -58,6 +58,46 @@ class SyncLocalDatasourceImpl implements SyncLocalDatasource {
   }
 
   @override
+  Future<List<SyncQueueItemModel>> listUnuploadedItems(String userId) async {
+    final rows = await _database.rawQuery(
+      '''
+      SELECT
+        sq.id,
+        sq.entityType,
+        sq.entityId,
+        sq.status,
+        sq.attempts,
+        sq.lastError,
+        sq.nextAttemptAt,
+        sq.createdAt,
+        sq.updatedAt,
+        CASE
+          WHEN sq.entityType = 'sale' THEN sl.total
+          WHEN sq.entityType = 'expense' THEN el.amount
+          WHEN sq.entityType = 'fx_exchange' THEN fx.toAmount
+          ELSE NULL
+        END AS amount,
+        CASE
+          WHEN sq.entityType = 'sale' THEN
+            CASE WHEN sl.eventType = 'refund' THEN 'refund' ELSE COALESCE(sl.orderNo, '') END
+          WHEN sq.entityType = 'expense' THEN COALESCE(el.type, el.category, '')
+          WHEN sq.entityType = 'fx_exchange' THEN 'fx'
+          ELSE sq.entityType
+        END AS detail
+      FROM SyncQueue sq
+      LEFT JOIN SalesLedger sl ON sq.entityType = 'sale' AND sq.entityId = sl.id
+      LEFT JOIN ExpenseLedger el ON sq.entityType = 'expense' AND sq.entityId = el.id
+      LEFT JOIN FxExchangeLedger fx ON sq.entityType = 'fx_exchange' AND sq.entityId = fx.id
+      WHERE sq.userId = ? AND sq.status IN ('pending', 'failed')
+      ORDER BY sq.createdAt ASC
+      ''',
+      [userId],
+    );
+
+    return rows.map(SyncQueueItemModel.fromDatabaseEnriched).toList(growable: false);
+  }
+
+  @override
   Future<void> retryFailedItems(String userId) async {
     final now = DateTime.now().toUtc().toIso8601String();
     final failed = await _database.query(
@@ -73,7 +113,6 @@ class SyncLocalDatasourceImpl implements SyncLocalDatasource {
         {
           'status': 'pending',
           'nextAttemptAt': now,
-          'lastError': null,
           'updatedAt': now,
         },
         where: "userId = ? AND status = 'failed'",

@@ -28,7 +28,21 @@ class TransactionsScreen extends ConsumerWidget {
     final s = ref.watch(appStringsProvider);
     final session = ref.watch(authNotifierProvider.select((a) => a.session));
     final canFullReport = session?.canDownloadFullReport == true;
-    final showPrimaryHint = session?.showFullReportPrimaryHint == true;
+
+    final reportBtnStyle = OutlinedButton.styleFrom(
+      visualDensity: VisualDensity.compact,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      minimumSize: const Size(0, 32),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      textStyle: Theme.of(context).textTheme.labelMedium,
+    );
+    final fullReportBtnStyle = FilledButton.styleFrom(
+      visualDensity: VisualDensity.compact,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      minimumSize: const Size(0, 32),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      textStyle: Theme.of(context).textTheme.labelMedium,
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -36,68 +50,76 @@ class TransactionsScreen extends ConsumerWidget {
       ),
       body: Column(
         children: [
-          const SizedBox(height: AppSizes.paddingSmall),
+          const SizedBox(height: 6),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSizes.padding),
             child: Row(
               children: [
                 Expanded(
                   child: OutlinedButton(
+                    style: reportBtnStyle,
                     onPressed: () => LocalSalesReportDialog.show(context, ReportPeriod.today),
-                    child: Text(s.salesDailyReport, textAlign: TextAlign.center),
+                    child: Text(
+                      s.salesDailyReport,
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 6),
                 Expanded(
                   child: OutlinedButton(
+                    style: reportBtnStyle,
                     onPressed: () => LocalSalesReportDialog.show(context, ReportPeriod.thisMonth),
-                    child: Text(s.salesMonthlyReport, textAlign: TextAlign.center),
+                    child: Text(
+                      s.salesMonthlyReport,
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ),
               ],
             ),
           ),
           if (canFullReport) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSizes.padding),
               child: Row(
                 children: [
                   Expanded(
                     child: FilledButton.tonal(
+                      style: fullReportBtnStyle,
                       onPressed: () => CompanyFullReportDialog.show(context, ReportPeriod.today),
-                      child: Text(s.companyFullDailyReport, textAlign: TextAlign.center),
+                      child: Text(
+                        s.companyFullDailyReport,
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 6),
                   Expanded(
                     child: FilledButton.tonal(
+                      style: fullReportBtnStyle,
                       onPressed: () =>
                           CompanyFullReportDialog.show(context, ReportPeriod.thisMonth),
-                      child: Text(s.companyFullMonthlyReport, textAlign: TextAlign.center),
+                      child: Text(
+                        s.companyFullMonthlyReport,
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ),
                 ],
               ),
             ),
-          ] else if (showPrimaryHint) ...[
-            const SizedBox(height: 8),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSizes.padding),
-              child: Material(
-                color: Theme.of(context).colorScheme.secondaryContainer,
-                borderRadius: BorderRadius.circular(8),
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Text(
-                    s.companyFullReportNeedPrimaryHint,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ),
-              ),
-            ),
           ],
-          const SizedBox(height: AppSizes.paddingSmall),
+          const SizedBox(height: 6),
           AppDateRangeFilter(
             preset: state.filterPreset,
             rangeStart: state.rangeStart,

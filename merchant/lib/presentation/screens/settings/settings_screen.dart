@@ -22,6 +22,7 @@ import '../../providers/locale/locale_notifier.dart';
 import '../../providers/menu/menu_notifier.dart';
 import '../../providers/restaurant/restaurant_floor_notifier.dart';
 import '../../providers/settlement/settlement_notifier.dart';
+import '../../providers/sync/sync_notifier.dart';
 import '../../providers/transactions/transactions_notifier.dart';
 import 'printer/receipt_preview_dialog.dart';
 import 'update/check_update_dialog.dart';
@@ -34,7 +35,11 @@ class SettingsScreen extends ConsumerWidget {
     final s = ref.watch(appStringsProvider);
     final localeSettings = ref.watch(localeControllerProvider);
     final authState = ref.watch(authNotifierProvider);
+    final syncState = ref.watch(syncNotifierProvider);
     final user = authState.session?.user;
+    final pendingUpload =
+        (syncState.status?.pendingSales ?? 0) + (syncState.status?.pendingExpenses ?? 0);
+    final failedUpload = syncState.status?.failedItems ?? 0;
     final isPosAdmin = user?.isPosAdmin == true;
     final canManageUsers = isPosAdmin || user?.isMerchantAdmin == true;
 
@@ -51,6 +56,13 @@ class SettingsScreen extends ConsumerWidget {
                 : '${user.phone} · ${_roleLabel(s, user)}'
                     '${user.jobTitle.isNotEmpty ? ' · ${user.jobTitle}' : ''}'
                     ' · ${user.posMode.jsonValue}',
+          ),
+          const SizedBox(height: AppSizes.padding),
+          _SettingsCard(
+            icon: Icons.cloud_sync_outlined,
+            title: s.dataSync,
+            subtitle: s.dataSyncSubtitle(pendingUpload, failedUpload),
+            onTap: () => context.push(AppRoutes.syncSettings),
           ),
           const SizedBox(height: AppSizes.padding),
           _SettingsCard(
@@ -87,6 +99,13 @@ class SettingsScreen extends ConsumerWidget {
             title: s.changePassword,
             subtitle: s.changePassword,
             onTap: () => context.push(AppRoutes.changePassword),
+          ),
+          const SizedBox(height: AppSizes.padding),
+          _SettingsCard(
+            icon: Icons.badge_outlined,
+            title: s.navTechnicians,
+            subtitle: s.technicianSettingsSubtitle,
+            onTap: () => context.push(AppRoutes.technicians),
           ),
           const SizedBox(height: AppSizes.padding),
           if (canManageUsers) ...[

@@ -1,0 +1,24 @@
+---
+description: 各线打包 versionName=年月日时分、versionCode=轨+YYMMDD+序号（禁 Unix 分钟）
+alwaysApply: true
+---
+
+# 打包版本 — 年月日 + 时钟（定稿）
+
+时区 **Asia/Bangkok（UTC+7）**。OTA 只认 versionCode。全文：`docs/PACK_VERSION.md`。
+
+```
+versionName = {品牌}.{YYMMDDHHmm}     例 5.0.2608180750
+versionCode = {轨}{YYMMDD}{seq}       9 位；seq 当日 0–9
+新 code = max(今日 base={轨}{YYMMDD}0, 已占用+1)
+```
+
+| 线 | 品牌 | 轨 | 例 code |
+|----|------|----|---------|
+| 2.0 | `1.0.` | 29 | `292608180`（须 > 机上 **29784481**） |
+| 4.0 | `4.0.` | 41 | `412608180` |
+| 5.0 | `5.0.` | 51 | `512608180` |
+| v1 | `5.0.` + `-api22` | 61 | `612608180` |
+| 管理端 | `5.0.` | **71** | `712608180` |
+
+禁止 `time.time()//60`。禁止猜尾号。同一天第 11 包停。未问清机上完整 code 不准上传。

@@ -1,0 +1,16 @@
+---
+description: 商户一次需求只改一层（Sheet/APK/Server），禁止四处抄逻辑
+alwaysApply: true
+---
+
+# 商户改动面（最少端）
+
+全文：`05_merchant_5.0/docs/CHANGE_SURFACE.md`。
+
+一次需求只改 **一层**：数据（5.0=PG 再 push Sheet；2.0/4.0=该线 Sheet）**或** APK **或** 中枢（5.0 Server / 无 Server 才改 GAS）。
+
+- 换菜/价/权限/分类 → 只动数据层。禁止改 `merchant/`
+- 崩、打印、OTA、布局 → 只动该线 APK
+- 开户默认、多店共用规则 → 只动 Server（或该线 GAS）。不要 APK 写死菜系字母
+- 预见到还会加同类 → 这一次做成可扩展（编号跟分类、权限跟前缀），以后只改数据
+- **禁止**同一需求同时改 APK + GAS + Server + Sheet

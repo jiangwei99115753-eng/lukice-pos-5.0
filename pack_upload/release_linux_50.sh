@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 5.0 商户 Linux：在 Ubuntu 上从 merchant 打 zip → GCS → import50 → 安装 + 可选 U 盘。
 #
-#   bash apps_script_5.0/pack_upload/release_linux_50.sh
+#   bash LukicePOS/05_merchant_5.0/pack_upload/release_linux_50.sh
 #   UBUNTU_HOST=sucre@192.168.1.12 USB_COPY=1 bash ...
 set -euo pipefail
 
@@ -47,6 +47,7 @@ LOCAL_DIR="$WS/releases/linux"
 mkdir -p "$LOCAL_DIR"
 scp -o ConnectTimeout=30 "$UBUNTU_HOST:$REMOTE_ZIP" "$LOCAL_DIR/"
 cp -f "$LOCAL_DIR/$NAME" "$LOCAL_DIR/lukice_pos-linux-5.0-${BUILD_NUMBER}.zip"
+# 成品只放 pack_upload/apk/，不要拷桌面。
 mkdir -p "$APK_OUT"
 cp -f "$LOCAL_DIR/$NAME" "$APK_OUT/$NAME"
 

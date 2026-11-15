@@ -126,6 +126,9 @@ class PrinterSettingsScreen extends ConsumerWidget {
             title: s.frontPrinter,
             subtitle: s.frontPrinterSubtitle,
             printer: state.frontPrinter,
+            printerDisplayName: state.frontPrinter == null
+                ? null
+                : _printerDisplayName(s, state.frontPrinter!),
             isPrinting: state.isPrinting,
             noneAssignedLabel: s.noneAssigned,
             previewLabel: s.preview,
@@ -155,6 +158,9 @@ class PrinterSettingsScreen extends ConsumerWidget {
             title: s.kitchenPrinter,
             subtitle: s.kitchenPrinterSubtitle,
             printer: state.kitchenPrinter,
+            printerDisplayName: state.kitchenPrinter == null
+                ? null
+                : _printerDisplayName(s, state.kitchenPrinter!),
             isPrinting: state.isPrinting,
             noneAssignedLabel: s.noneAssigned,
             previewLabel: s.preview,
@@ -242,7 +248,7 @@ class PrinterSettingsScreen extends ConsumerWidget {
                     success,
                     success
                         ? s.assignedPrinterDetail(
-                            printer.name,
+                            _printerDisplayName(s, printer),
                             _stationLabel(s, confirmed.role),
                             _paperWidthLabel(confirmed.paperWidth),
                           )
@@ -322,6 +328,7 @@ class PrinterSettingsScreen extends ConsumerWidget {
             padding: const EdgeInsets.only(bottom: AppSizes.paddingSmall),
             child: _PrinterTile(
               printer: printer,
+              displayName: _printerDisplayName(s, printer),
               isFront: isFront,
               isKitchen: isKitchen,
               isConnecting: isConnecting,
@@ -355,6 +362,7 @@ class _StationPrinterCard extends StatelessWidget {
   final String title;
   final String subtitle;
   final PrinterProfileEntity? printer;
+  final String? printerDisplayName;
   final bool isPrinting;
   final bool showPreview;
   final VoidCallback onTestPrint;
@@ -368,6 +376,7 @@ class _StationPrinterCard extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.printer,
+    this.printerDisplayName,
     required this.isPrinting,
     required this.showPreview,
     required this.onTestPrint,
@@ -391,7 +400,7 @@ class _StationPrinterCard extends StatelessWidget {
             Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
             const SizedBox(height: AppSizes.paddingSmall),
             Text(
-              printer?.name ?? noneAssignedLabel,
+              printer == null ? noneAssignedLabel : (printerDisplayName ?? printer!.name),
               style: Theme.of(context).textTheme.titleLarge,
             ),
             if (printer != null) ...[
@@ -426,6 +435,7 @@ class _StationPrinterCard extends StatelessWidget {
 
 class _PrinterTile extends StatelessWidget {
   final PrinterProfileEntity printer;
+  final String displayName;
   final bool isFront;
   final bool isKitchen;
   final bool isConnecting;
@@ -439,6 +449,7 @@ class _PrinterTile extends StatelessWidget {
 
   const _PrinterTile({
     required this.printer,
+    required this.displayName,
     required this.isFront,
     required this.isKitchen,
     required this.isConnecting,
@@ -469,7 +480,7 @@ class _PrinterTile extends StatelessWidget {
         onDoubleTap: isConnecting || !assigned ? null : onClear,
         child: ListTile(
           leading: Icon(printer.isBuiltIn ? Icons.point_of_sale : Icons.print_outlined),
-          title: Text(printer.name),
+          title: Text(displayName),
           subtitle: Text(
             [
               status,
@@ -544,7 +555,7 @@ class _ConfirmPrinterDialogState extends ConsumerState<ConfirmPrinterDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(widget.printer.name, style: Theme.of(context).textTheme.titleMedium),
+            Text(_printerDisplayName(s, widget.printer), style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 4),
             Text(_connectionLabel(s, widget.printer.connectionKind)),
             if (widget.printer.address != null && widget.printer.address!.isNotEmpty) ...[
@@ -746,9 +757,16 @@ String _stationLabel(dynamic s, PrinterStationRole role) {
   };
 }
 
+String _printerDisplayName(dynamic s, PrinterProfileEntity printer) {
+  if (printer.isBuiltIn) {
+    return s.builtInPrinterName;
+  }
+  return printer.name;
+}
+
 String _connectionLabel(dynamic s, PrinterConnectionKind kind) {
   return switch (kind) {
-    PrinterConnectionKind.builtIn => s.p9BuiltIn,
+    PrinterConnectionKind.builtIn => s.builtInConnection,
     PrinterConnectionKind.network => s.network,
     PrinterConnectionKind.bluetooth => s.bluetooth,
     PrinterConnectionKind.ble => s.ble,

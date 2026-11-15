@@ -39,4 +39,25 @@ abstract class ExpenseRemoteDatasource {
     required String token,
     required ExpenseModel expense,
   });
+
+  Future<List<ExpenseUploadResult>> uploadExpensesBatch({
+    required String token,
+    required List<ExpenseModel> expenses,
+  });
+}
+
+class ExpenseUploadResult {
+  const ExpenseUploadResult({
+    required this.id,
+    this.uploadedAt,
+    this.duplicate = false,
+    this.error,
+  });
+
+  final String id;
+  final DateTime? uploadedAt;
+  final bool duplicate;
+  final String? error;
+
+  bool get ok => error == null && uploadedAt != null;
 }

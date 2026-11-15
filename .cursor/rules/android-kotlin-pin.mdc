@@ -23,17 +23,17 @@ The binary version of its metadata is 2.2.0, expected version is 1.8.0.
 
 | Kotlin | 谁 | 打包时 |
 |--------|----|--------|
-| **2.2.0** | **2.0 / 4.0 / 5.0 商户 / v1（api22 走 `merchant/`，脚本会 pin）** | 每次 `flutter build apk` **前 pin 2.2.0** |
-| **1.8.22** | **管理端** `apps_script_5.0/admin` | **不要**跑 `pin_kotlin_22.py` |
+| **2.2.0** | **2.0 / 4.0 / 5.0 商户** | 每次 `flutter build apk` **前 pin 2.2.0** |
+| **1.8.22** | **管理端** `06_admin_5.0/admin/` | **不要**跑 `pin_kotlin_22.py` |
 
-`pin_kotlin_22.py` **只给 2.2 线**（含 5.0 商户与 api22）。管理端禁止 pin。
+`pin_kotlin_22.py` **只给 2.2 线**（2.0 / 4.0 / 5.0 商户）。**v1 禁止 pin**（Ubuntu Kotlin 2.0.21）。管理端禁止 pin。
 
 ## 2.2 商户线：打包前
 
 1. 入口：`pin_kotlin_22.py` 或已内嵌 pin 的 `build_p9.sh` / `release_android_50.sh` / `build_android_release.sh`。禁止跳过 pin。
 2. 工程 `force 2.2.0` + `-Xskip-metadata-version-check` **不够**；pub-cache 插件 `android/build.gradle` 仍可能写 1.7/1.8。
 3. **未写 `kotlin_version` 的插件** pin 改不到，会落到 **KGP 1.8**：`path_provider_android` / `permission_handler_android` / `sqflite_android` / `flutter_secure_storage` / `usb_serial` / `libserialport_plus`。
-4. 脚本：4.0 用 `../pack_upload/pin_kotlin_22.py`；5.0 用 `apps_script_5.0/pack_upload/pin_kotlin_22.py`。`updated: 0` **不是**已修好。
+4. 脚本：4.0 用 `../pack_upload/pin_kotlin_22.py`；5.0 用 `05_merchant_5.0/pack_upload/pin_kotlin_22.py`。`updated: 0` **不是**已修好。
 
 ## 2026-08-18 2.0 实锤（禁止再走这套）
 

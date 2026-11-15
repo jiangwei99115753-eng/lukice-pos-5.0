@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../../../domain/entities/billing_snapshot_entity.dart';
@@ -11,17 +10,18 @@ import '../../models/auth_session_model.dart';
 import '../../models/device_profile_model.dart';
 import '../../models/device_registration_model.dart';
 import '../../models/local_auth_credentials.dart';
+import 'auth_secret_store.dart';
 
 class AuthLocalDatasourceImpl implements AuthLocalDatasource {
   static const _tokenKey = 'lukice_auth_token';
   static const _credentialsKey = 'lukice_local_credentials';
 
   final Database _database;
-  final FlutterSecureStorage _secureStorage;
+  final AuthSecretStore _secureStorage;
 
   AuthLocalDatasourceImpl({
     required Database database,
-    required FlutterSecureStorage secureStorage,
+    required AuthSecretStore secureStorage,
   })  : _database = database,
         _secureStorage = secureStorage;
 

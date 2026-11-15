@@ -20,7 +20,7 @@ alwaysApply: true
 
 ## 硬规则：本地先改，再上传
 
-1. **唯一源码真源 = Mac 本仓库 `apps_script_5.0/server/`**；禁止只在 VM 上改而不回写本地。
+1. **唯一源码真源 = Mac `06_admin_5.0/server/`**；禁止只在 VM 上改而不回写本地。
 2. 部署前 Mac 上 **`npm run build` 必须 0 error**；缺文件先从 VM 拉回 `src` 对齐，再改、再 build。
 3. **禁止** scp 不完整或 build 失败的 `dist/` 到 VM（会导致 8090 crash 循环）。
 4. 上传路径：`server/dist` + 必要 `src`/`db` → `/opt/lukice/server/`，然后 `sudo systemctl restart lukice-pos-server`。
@@ -32,7 +32,7 @@ alwaysApply: true
 
 ```bash
 # 本地
-cd apps_script_5.0/server && npm run build
+cd 06_admin_5.0/server && npm run build
 
 # 上传（build 通过后）
 gcloud compute scp --recurse server/dist server/src server/db \

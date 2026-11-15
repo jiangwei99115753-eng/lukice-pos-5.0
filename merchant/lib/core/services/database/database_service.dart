@@ -12,7 +12,7 @@ class DatabaseService {
   static final DatabaseService instance = DatabaseService._();
 
   static const _databaseName = 'lukice_pos_v4.db';
-  static const _databaseVersion = 23;
+  static const _databaseVersion = 24;
 
   Database? _database;
 
@@ -146,6 +146,11 @@ class DatabaseService {
 
         if (oldVersion < 23) {
           await _addFxGoogleRateColumns(database);
+        }
+
+        if (oldVersion < 24) {
+          await _createTechnicianTables(database);
+          await _addTechnicianSalesColumns(database);
         }
       },
     );
@@ -426,6 +431,49 @@ class DatabaseService {
     await _createRestaurantTables(database);
     await _createFxDailyRateTable(database);
     await _createFxExchangeLedgerTable(database);
+    await _createTechnicianTables(database);
+  }
+
+  Future<void> _createTechnicianTables(Database database) async {
+    await database.execute('''
+      CREATE TABLE IF NOT EXISTS Technicians (
+        id TEXT PRIMARY KEY,
+        techNo TEXT NOT NULL UNIQUE,
+        name TEXT NOT NULL,
+        phone TEXT,
+        commissionMode TEXT NOT NULL DEFAULT 'inherit',
+        rateValue REAL,
+        isActive INTEGER NOT NULL DEFAULT 1,
+        createdAt TEXT NOT NULL
+      )
+    ''');
+
+    await database.execute('''
+      CREATE TABLE IF NOT EXISTS TechnicianStoreSettings (
+        id TEXT PRIMARY KEY,
+        defaultMode TEXT NOT NULL DEFAULT 'percent',
+        defaultRate REAL NOT NULL DEFAULT 30.0,
+        requestBonus REAL NOT NULL DEFAULT 0.0,
+        updatedAt TEXT NOT NULL
+      )
+    ''');
+  }
+
+  Future<void> _addTechnicianSalesColumns(Database database) async {
+    final itemCols = await database.rawQuery('PRAGMA table_info(SalesLedgerItem)');
+    final itemNames = itemCols.map((c) => c['name'] as String).toSet();
+    if (!itemNames.contains('techNo')) {
+      await database.execute('ALTER TABLE SalesLedgerItem ADD COLUMN techNo TEXT');
+    }
+    if (!itemNames.contains('techName')) {
+      await database.execute('ALTER TABLE SalesLedgerItem ADD COLUMN techName TEXT');
+    }
+    if (!itemNames.contains('commissionAmount')) {
+      await database.execute('ALTER TABLE SalesLedgerItem ADD COLUMN commissionAmount REAL');
+    }
+    if (!itemNames.contains('serviceType')) {
+      await database.execute('ALTER TABLE SalesLedgerItem ADD COLUMN serviceType TEXT');
+    }
   }
 
   Future<void> _createRestaurantTables(Database database) async {
@@ -624,6 +672,10 @@ class DatabaseService {
         requiresSettlement INTEGER NOT NULL DEFAULT 0,
         supplierName TEXT,
         supplierCost REAL,
+        techNo TEXT,
+        techName TEXT,
+        commissionAmount REAL,
+        serviceType TEXT,
         FOREIGN KEY (categoryId) REFERENCES MenuCategory (id) ON DELETE CASCADE
       )
     ''');
@@ -722,6 +774,10 @@ class DatabaseService {
         requiresSettlement INTEGER NOT NULL DEFAULT 0,
         supplierName TEXT,
         supplierCost REAL,
+        techNo TEXT,
+        techName TEXT,
+        commissionAmount REAL,
+        serviceType TEXT,
         FOREIGN KEY (ledgerId) REFERENCES SalesLedger (id) ON DELETE CASCADE
       )
     ''');

@@ -1,6 +1,5 @@
 import '../../core/common/result.dart';
 import '../../core/errors/app_error_codes.dart';
-import '../../core/services/menu/menu_code_prefix.dart';
 import '../../core/services/menu/menu_sync_policy.dart';
 import '../../domain/entities/company_menu_member_entity.dart';
 import '../../domain/entities/menu_snapshot_entity.dart';
@@ -43,33 +42,21 @@ class MenuRepositoryImpl implements MenuRepository {
       try {
         final session = await _requireSession();
         final user = session.user;
-        final bundle = await _remoteDatasource.fetchMenuBundle(token: session.token);
-
-        MenuSyncPolicy.verifyMenuPermissions(
-          user: user,
-          serverAllowedMenuPrefixes: bundle.serverAllowedMenuPrefixes,
-        );
-
-        final remotePermitted = MenuSyncPolicy.filterForUser(
-          menu: bundle.menu,
-          user: user,
-        );
-
+        // Server → Sheet already authorized this catalog. Do not re-filter or
+        // bidirectional-check prefixes on the device.
+        final remote = await _remoteDatasource.getMenu(token: session.token);
         final local = await _localDatasource.getMenu(user.id);
-        final localPermitted = local == null
-            ? null
-            : MenuSyncPolicy.filterForUser(menu: local, user: user);
 
         if (!MenuSyncPolicy.hasPermittedCatalogChanges(
-          local: localPermitted,
-          remotePermitted: remotePermitted,
+          local: local,
+          remotePermitted: remote,
         )) {
-          return Result.success(localPermitted ?? remotePermitted);
+          return Result.success(local ?? remote);
         }
 
-        await _localDatasource.replaceMenu(userId: user.id, menu: remotePermitted);
+        await _localDatasource.replaceMenu(userId: user.id, menu: remote);
         final merged = await _localDatasource.getMenu(user.id);
-        return Result.success(merged ?? remotePermitted);
+        return Result.success(merged ?? remote);
       } catch (error) {
         lastError = error;
         final code = AppErrors.normalize(error);
@@ -94,9 +81,11 @@ class MenuRepositoryImpl implements MenuRepository {
       final session = await _requireSession();
       final target = targetUserId.trim();
       final applyLocal = target.isEmpty || target == session.user.id;
-      // Cross-account: server validates against target user's whitelist.
+      final localMenu = await _localDatasource.getMenu(session.user.id);
+      final catalogIds = localMenu?.groups.map((g) => g.id).toSet() ?? {};
+      // Display prefs only; permission is Sheet getMenu, not L1 letter matching.
       final allowedGroupIds = applyLocal
-          ? groupIds.where((groupId) => MenuCodePrefix.allowsForUser(groupId, session.user)).toSet()
+          ? groupIds.where(catalogIds.contains).toSet()
           : Set<String>.from(groupIds);
 
       // Cross-account prefs: remote only — do not overwrite this device's local selection.

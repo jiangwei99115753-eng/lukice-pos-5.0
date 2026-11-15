@@ -1,7 +1,7 @@
 # 5.0 服务器报错与修复记录
 
 > **用途**：集中记录现网 VM / GAS / PG 上的报错、根因、修复方案与部署状态，供后期排查对照。  
-> **工作区**：`apps_script_5.0` · **现网身份**：[`5.0_HANDOFF.md`](./5.0_HANDOFF.md)  
+> **工作区**：Server 源码 `06_admin_5.0/server/` · 管理端入口 [`../../06_admin_5.0/docs/README.md`](../../06_admin_5.0/docs/README.md) · **现网身份**：[`5.0_HANDOFF.md`](./5.0_HANDOFF.md)  
 > **更新约定**：每次修完一项，在文末「修复履历」追加一行，并把对应问题的 **状态** 改为 `已修复` + 日期。
 
 ---
@@ -89,7 +89,7 @@ SERVER_PUBLIC_URL=http://34.143.144.52:8090
 **拉取**（Mac 或 Ubuntu 均可）：
 
 ```bash
-cd apps_script_5.0/server
+cd ../../06_admin_5.0/server
 bash scripts/pull_error_events.sh
 # 只读本地：
 cat ../logs/error_events/summary.md
@@ -134,6 +134,7 @@ cat ../logs/error_events/summary.md
 | **E18** | P0 | **已修复**（2026-08-17） | 菜单同步显示 **00001**（Ubuntu / v1） | — | 锁超时未映射 → 现 **00410** + 商户重试 |
 | **E19** | P0 | **已修复**（2026-08-17 代码） | v1 菜单同步 **00005**（网络/超时） | — | getMenu **120s** + GAS 只读去锁；待 clasp + api22 发版 |
 | **E20** | P1 | **已修复**（2026-08-17 代码） | v1 餐厅刷新出现 **按摩 p** 等非餐饮大类 | — | 餐厅白名单 j–o；餐厅菜单页尊重 **selectedGroupIds** |
+| **E21** | P0 | **未修好**（2026-08-18） | v1 OTA **下载 OK、安装秒关** | 复现 | 现网 `61000004/05` **minSdk=23**，V1=API 22；见 [`07_merchant_v1/docs/V1_API22_OTA.md`](../../07_merchant_v1/docs/V1_API22_OTA.md) |
 
 > **error_events 策略**：**不清历史**；新报错追加写入 PG，用于统计高频问题（见 §2.3 SQL）。
 
@@ -244,7 +245,7 @@ V1（老 CPU / WiFi 弱）
 1. **商户**：`getMenu` timeout **120s**（`menu_remote_datasource_impl.dart`）。
 2. **GAS**：`getMenu_` **去掉 `withScriptLock_`**（只读 normalize）。
 3. **商户**：sync 重试间隔 **1.5s × 次数**（00005/00410 时）。
-4. **部署**：GAS clasp push + **api22** 发版（`app_60/tool/build_api22_apk.sh` → 5.0 夹）。
+4. **部署**：GAS clasp push + **api22** 发版（`07_merchant_v1/pack_upload/pack.sh` → 5.0 夹 api22 前缀）。
 
 **验证**  
 v1 同步菜单：成功，或短暂失败显示 **00410** 且重试后成功；**00005** 24h 内不再出现（`error_events` + 本地 `logs/error_events/summary.md`）。
@@ -398,7 +399,7 @@ PG `menu_items` = 385（按摩 `group_code=p` = 27），管理端改菜单后 Sh
 
 ```bash
 # Mac 本地
-cd apps_script_5.0/server && npm run build
+cd ../../06_admin_5.0/server && npm run build
 
 # 上传 VM
 gcloud compute scp --recurse server/dist server/src server/db \
@@ -552,15 +553,15 @@ Sheet `Devices` 该机是否占计费席位；`MerchantBilling` 与 GAS `assertB
 | `server/src/index.ts` | 空库 seed 后尝试 push | 新环境菜单进 Sheet |
 | `server/src/api/errors.ts` | 增加 **00410** 文案 | 管理端错误码表与商户一致 |
 
-#### 商户 App `app_60`（Ubuntu / Android / v1 同源）
+#### 商户 App `merchant/`（Ubuntu / Android；路径相对 `05_merchant_5.0/`）
 
 | 文件 | 改动 | 原因 |
 |------|------|------|
-| `app_60/lib/core/errors/app_error_codes.dart` | 新增 **`menuScriptBusy` 00410**；映射老挝语锁超时 | 00001 → 00410，用户知道「繁忙稍后重试」 |
-| `app_60/lib/data/repositories/menu_repository_impl.dart` | `syncMenu()` **最多 3 次重试**（00410/00122/00005）；间隔 **1.5s×次数** | 短暂网络/抢锁可自愈 |
-| `app_60/lib/data/datasources/remote/menu_remote_datasource_impl.dart` | **E19**：`getMenu` HTTP timeout **120s** | V1 弱网避免 00005 |
-| `app_60/lib/data/datasources/local/menu_local_datasource_impl.dart` | `replaceMenu` → **按 id upsert + 删 snapshot 外 id** | 同步不整表 DELETE；保留改价/停售/结算 override |
-| `app_60/lib/data/datasources/interfaces/menu_datasource.dart` | 注释说明 merge 语义 | 与 Sheet 叠加对照 |
+| `merchant/lib/core/errors/app_error_codes.dart` | 新增 **`menuScriptBusy` 00410**；映射老挝语锁超时 | 00001 → 00410，用户知道「繁忙稍后重试」 |
+| `merchant/lib/data/repositories/menu_repository_impl.dart` | `syncMenu()` **最多 3 次重试**（00410/00122/00005）；间隔 **1.5s×次数** | 短暂网络/抢锁可自愈 |
+| `merchant/lib/data/datasources/remote/menu_remote_datasource_impl.dart` | **E19**：`getMenu` HTTP timeout **120s** | V1 弱网避免 00005 |
+| `merchant/lib/data/datasources/local/menu_local_datasource_impl.dart` | `replaceMenu` → **按 id upsert + 删 snapshot 外 id** | 同步不整表 DELETE；保留改价/停售/结算 override |
+| `merchant/lib/data/datasources/interfaces/menu_datasource.dart` | 注释说明 merge 语义 | 与 Sheet 叠加对照 |
 
 #### 文档
 
@@ -606,7 +607,7 @@ GAS replaceMenu（Sheet 按 code 叠加）
 - [ ] VM Server：对齐 Mac/VM `src`，本地 build 通过后重新部署 auto-push
 - [ ] E02 `uploadSale` 空指针（GAS 判空 + stack）
 - [ ] GitHub 建仓 + baseline commit（便于回档）
-- [ ] v1 若未 rebuild：需发版或 adb 同步 `app_60` 改动
+- [ ] v1 若未 rebuild：需发版或 adb 同步 `merchant/` 改动
 - [ ] **E19** v1 菜单 **00005**：~~加长 getMenu timeout + GAS getMenu 去锁~~ 代码 ✅ · 待 clasp + api22 发版
 
 ### 8.7 本地报错拉取（2026-08-17）

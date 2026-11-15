@@ -49,7 +49,8 @@ class MenuCodePrefix {
     return list.any((p) => p == '*' || p == 'all' || p == '__all__');
   }
 
-  /// Empty [prefixes] means unrestricted for non-gated dish codes.
+  /// Sheet grant is prefix-forward only: `j1` → `j1` / `j1000001`, not parent `j`, not `j2`.
+  /// L1 `j` is restaurant POS type, not a permission the client must reverse-match.
   static bool allows(String code, Iterable<String> prefixes) {
     final list = prefixes.toList(growable: false);
     if (hasUnrestrictedDishAccess(list)) {
@@ -91,7 +92,7 @@ class MenuCodePrefix {
 
   /// POS / super admin: full dish + FX.
   /// Merchant admin + empty/ALL whitelist: General (`a…`) included.
-  /// Explicit prefixes (e.g. `l+j`) do **not** include General unless `a` is listed.
+  /// Explicit prefixes (e.g. `j1+j3`) do **not** include General unless `a` is listed.
   /// FX (`x`) only if POS admin or explicit `x` in prefixes.
   /// Staff empty whitelist does **not** include General or FX.
   static bool allowsForUser(String code, AppUserEntity user) {
@@ -115,7 +116,8 @@ class MenuCodePrefix {
   /// F&B starts at `j` (drinks) and includes cuisine groups `k`+ (川菜、泰菜…).
   static final RegExp _tourismOrRetailCode = RegExp(r'^[a-i](\d|$)');
 
-  /// F&B L1 is [`j`] 餐饮; product codes may still use j/k/l/m/n/o prefixes.
+  /// F&B L1 is [`j`] 餐饮. Product codes must be j1/j2/j3… + 6 digits.
+  /// k–o kept so unsynced devices with old l/k cuisine codes still show on the floor.
   static const restaurantModePrefixes = ['j', 'k', 'l', 'm', 'n', 'o'];
 
   static bool allowsForRestaurantMode(String code) {
@@ -152,7 +154,9 @@ class MenuCodePrefix {
       groups: restaurantGroups,
       categories: restaurantCategories,
       products: restaurantProducts,
-      selectedGroupIds: menu.selectedGroupIds.intersection(groupIds),
+      // Sheet/getMenu already authorized this catalog. Device UserMenu picks
+      // (stale `l`) must not hide restaurant L1 `j`.
+      selectedGroupIds: const <String>{},
       groupSalesQuantities: {
         for (final entry in menu.groupSalesQuantities.entries)
           if (groupIds.contains(entry.key)) entry.key: entry.value,

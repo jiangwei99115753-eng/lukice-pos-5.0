@@ -72,4 +72,4 @@
 | 在线更新装不上 | 店里必须是 release 包；用 `./p9/install.sh IP --build` 先对齐，Drive 也上传 release |
 | 提示只有旧 debug APK | 执行 `--build` 生成 release，勿再装 `*-debug.apk` |
 
-更细的说明见同目录脚本注释；根目录 `INSTALL.md`、[`UPDATE.md`](UPDATE.md)、[`../apps_script/README.md`](../apps_script/README.md) 也有入口。
+更细的说明见同目录脚本注释；根目录 `INSTALL.md`、[`UPDATE.md`](UPDATE.md)、[`../../gas/README.md`](../../gas/README.md) 也有入口。

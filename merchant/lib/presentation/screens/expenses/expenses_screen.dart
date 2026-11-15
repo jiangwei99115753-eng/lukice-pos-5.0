@@ -15,6 +15,7 @@ import '../../providers/auth/auth_notifier.dart';
 import '../../providers/locale/locale_notifier.dart';
 import '../../providers/expenses/expenses_notifier.dart';
 import '../../providers/expenses/expenses_state.dart';
+import '../../providers/technician/technician_notifier.dart';
 import '../../widgets/app_date_range_filter.dart';
 import '../../widgets/app_empty_state.dart';
 
@@ -331,6 +332,7 @@ class _CreateExpenseDialogContentState extends ConsumerState<_CreateExpenseDialo
 
   DateTime _date = DateTime.now();
   String? _category = 'Purchases';
+  String? _selectedTechNo;
   PaymentMethod _paymentMethod = PaymentMethod.cash;
 
   @override
@@ -374,11 +376,53 @@ class _CreateExpenseDialogContentState extends ConsumerState<_CreateExpenseDialo
                 DropdownButtonFormField<String>(
                   value: _category,
                   decoration: InputDecoration(labelText: s.category),
-                  items: const ['Purchases', 'Wages', 'Utilities', 'Rent', 'Settlement', 'Transport', 'Other']
-                      .map((category) => DropdownMenuItem(value: category, child: Text(category)))
+                  items: const [
+                    'Purchases',
+                    'Wages',
+                    'Utilities',
+                    'Rent',
+                    'Settlement',
+                    'Transport',
+                    'Tech Advance',
+                    'Other'
+                  ]
+                      .map((category) => DropdownMenuItem(
+                            value: category,
+                            child: Text(category == 'Tech Advance' ? s.techAdvance : category),
+                          ))
                       .toList(growable: false),
-                  onChanged: (category) => setState(() => _category = category),
+                  onChanged: (category) {
+                    setState(() {
+                      _category = category;
+                      if (category == 'Tech Advance' && _selectedTechNo != null) {
+                        _typeController.text = '${s.techAdvance} $_selectedTechNo';
+                      }
+                    });
+                  },
                 ),
+                if (_category == 'Tech Advance') ...[
+                  const SizedBox(height: AppSizes.padding),
+                  DropdownButtonFormField<String>(
+                    value: _selectedTechNo,
+                    decoration: InputDecoration(labelText: '${s.navTechnicians} *'),
+                    items: ref.watch(technicianNotifierProvider).technicians.map((t) {
+                      return DropdownMenuItem(
+                        value: t.techNo,
+                        child: Text('${t.techNo} - ${t.name}'),
+                      );
+                    }).toList(growable: false),
+                    onChanged: (techNo) {
+                      setState(() {
+                        _selectedTechNo = techNo;
+                        _typeController.text = '${s.techAdvance} $techNo';
+                        if (_noteController.text.isEmpty) {
+                          _noteController.text = '[tech:$techNo]';
+                        }
+                      });
+                    },
+                    validator: (v) => v == null ? s.selectTechnician : null,
+                  ),
+                ],
                 const SizedBox(height: AppSizes.padding),
                 LakAmountField(
                   controller: _amountController,
@@ -426,6 +470,14 @@ class _CreateExpenseDialogContentState extends ConsumerState<_CreateExpenseDialo
               return;
             }
 
+            var note = _noteController.text.trim();
+            if (_category == 'Tech Advance' && _selectedTechNo != null) {
+              final tag = '[tech:$_selectedTechNo]';
+              if (!note.contains(tag)) {
+                note = note.isEmpty ? tag : '$note $tag';
+              }
+            }
+
             Navigator.pop(
               context,
               CreateExpenseRequest(
@@ -434,7 +486,7 @@ class _CreateExpenseDialogContentState extends ConsumerState<_CreateExpenseDialo
                 category: _category,
                 amount: LakAmountInput.parseToLak(_amountController.text)!,
                 paymentMethod: _paymentMethod,
-                note: _noteController.text.trim().isEmpty ? null : _noteController.text.trim(),
+                note: note.isEmpty ? null : note,
               ),
             );
           },

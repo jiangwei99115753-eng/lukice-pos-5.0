@@ -7,6 +7,8 @@ abstract class SyncRepository {
 
   Future<Result<List<SyncQueueItemEntity>>> listFailedItems();
 
+  Future<Result<List<SyncQueueItemEntity>>> listUnuploadedItems();
+
   Future<Result<void>> retryFailedItems();
 
   Future<Result<void>> markAttempt(DateTime attemptedAt);

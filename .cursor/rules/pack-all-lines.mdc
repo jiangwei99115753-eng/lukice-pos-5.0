@@ -5,15 +5,19 @@ alwaysApply: true
 
 # 打包 / 上传 — 只走单独目录
 
-认线：`29*`=2.0 · `41*`=4.0 · `51*`=5.0 · `61*`=v1。只认 versionCode。  
+认线：`29*`=2.0 · `41*`=4.0 · `51*`=5.0 · `61*`=v1 · `71*`=管理端。只认 versionCode。  
+版本号：**年月日+时钟**（`docs/PACK_VERSION.md`）。禁止 Unix 分钟。  
 **禁止**用 A 线脚本打 B 线包。细节只读对应目录的 `README.md`。
 
 | 线 | 单独目录 | 入口 |
 |----|----------|------|
 | **2.0** | `LukicePOS/02_merchant_2.0/pack_upload/` | **两份：** `bash pack.sh p9`（v7a）+ `bash pack.sh phone`（arm64）。不要胖包、不要 linux |
-| **4.0** | `LukicePOS/04_merchant_4.0_and_5.0/pack_upload/` | `bash pack.sh`（**只 arm64**） |
-| **5.0 / v1** | `apps_script_5.0/pack_upload/` | `TARGET=p9\|phone bash release_android_50.sh`（v1：`release_api22_50.sh`） |
+| **4.0** | `LukicePOS/04_merchant_4.0/pack_upload/` | `bash pack.sh`（**只 arm64**） |
+| **5.0** | `LukicePOS/05_merchant_5.0/pack_upload/` | `TARGET=p9\|phone bash release_android_50.sh` |
+| **v1** | `LukicePOS/07_merchant_v1/pack_upload/` | `bash pack.sh`（Ubuntu 打；`pack.sh upload` 上传） |
+| **管理端** | `LukicePOS/06_admin_5.0/pack_upload/` | `bash pack.sh`（成品只放 `apk/`，不进商户 Drive） |
 
-旧路径不要用：`server/scripts/release_android_50.sh`（已迁到 5.0 `pack_upload/`）。  
+旧路径：`06_admin_5.0/server/scripts/release_*.sh` 会转发到本目录（商户包）。06 的 `pack_upload/` **只放管理端包**，禁止打商户 5.0。  
 **2.0** 打 P9 v7a + 手机 arm64（两份）。**4.0 安卓只打 arm64**（`lukice_pos-android-4.0-*`），禁止再打 P9/v7a。见 `pack-40-arm64.mdc`。  
+各线成品只放该线 `pack_upload/apk/`，不要拷桌面。  
 OTA 认夹 / 前缀仍见 `ota-update-lines.mdc`。Kotlin 见 `android-kotlin-pin.mdc`。

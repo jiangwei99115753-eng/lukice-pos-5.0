@@ -26,7 +26,7 @@ Cloud Run remains available via `deploy.sh` if you prefer serverless.
 在 Mac 上：
 
 ```bash
-cd /Users/jiang/Desktop/lukice_pos_p9
+cd /Users/jiang/Desktop/LukicePOS/05_merchant_5.0/merchant
 chmod +x tool/whatsapp_bridge/deploy_compute_engine.sh tool/whatsapp_bridge/vm_setup.sh
 
 # 可沿用之前 Cloud Run 的 token，或新生成

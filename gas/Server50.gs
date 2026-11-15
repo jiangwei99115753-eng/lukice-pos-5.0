@@ -224,6 +224,9 @@ function routeServerAction_(payload) {
   if (payload.action === 'setPrimaryDevice') {
     return serverSetPrimaryDevice_(payload);
   }
+  if (payload.action === 'setDeviceMachineRole') {
+    return serverSetDeviceMachineRole_(payload);
+  }
   if (payload.action === 'unbindDevice') {
     return serverUnbindDevice_(payload);
   }
@@ -395,8 +398,17 @@ function serverApproveDevices_(payload) {
       return;
     }
     var user = findUserById_(row.userId) || (phone ? findUserByPhone_(phone) : null);
+    var profile = {
+      id: row.deviceId,
+      installId: row.installId || '',
+      platform: row.platform || '',
+      manufacturer: row.manufacturer || '',
+      model: row.model || '',
+      operatingSystem: row.operatingSystem || '',
+      appVersion: row.appVersion || '',
+    };
     if (typeof forceApproveDevice_ === 'function' && user) {
-      var result = forceApproveDevice_(user, { id: row.deviceId }, true);
+      var result = forceApproveDevice_(user, profile, true);
       if (result && result.ok === false) {
         errors.push(String(result.error || 'approve failed'));
         return;
@@ -405,7 +417,7 @@ function serverApproveDevices_(payload) {
       return;
     }
     if (typeof approveDeviceUnderQuota_ === 'function' && user) {
-      var quotaResult = approveDeviceUnderQuota_(user, { id: row.deviceId }, true);
+      var quotaResult = approveDeviceUnderQuota_(user, profile, true);
       if (quotaResult && quotaResult.ok === false) {
         errors.push(String(quotaResult.error || 'quota'));
         return;
@@ -862,6 +874,21 @@ function serverSetPrimaryDevice_(payload) {
   return Object.assign(
     { ok: true },
     merchantOpSetPrimary_({ userId: user.id, deviceId: deviceId }, 0, serverAdminOperator_()),
+  );
+}
+
+function serverSetDeviceMachineRole_(payload) {
+  var user = serverResolveUserByPhone_(payload);
+  var deviceId = serverPickDeviceId_(payload);
+  if (!deviceId) {
+    throw new Error('Missing deviceId');
+  }
+  if (typeof setDeviceMachineRoleForUser_ !== 'function') {
+    throw new Error('setDeviceMachineRoleForUser_ missing');
+  }
+  return Object.assign(
+    { ok: true },
+    setDeviceMachineRoleForUser_(user.id, deviceId, payload.machineRole != null ? payload.machineRole : payload.role),
   );
 }
 

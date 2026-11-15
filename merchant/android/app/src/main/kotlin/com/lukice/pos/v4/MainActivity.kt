@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
 import android.os.IBinder
 import android.provider.Settings
 import android.util.Log
@@ -21,8 +22,7 @@ import java.util.Locale
 import java.util.concurrent.Executors
 
 /**
- * P9 built-in print via system Binder service `ThermalPrinter`
- * → ThermalPrinterServiceManager(Context, IThermalPrinterService)
+ * Built-in thermal: P9 Binder → ThermalPrinterServiceManager.
  *
  * Do not launch AutomationTest; do not write /dev/ttyS* directly.
  *
@@ -42,8 +42,8 @@ class MainActivity : FlutterActivity() {
         const val ACTION_PRINT_TEST = "com.lukice.pos.v4.ACTION_PRINT_TEST"
         /** Flutter wraps merchant/tel with these markers for bold+larger print. */
         const val EMPHASIS_START = "<<EM>>"
+        const val CENTER_START = "<<C>>"
         const val EMPHASIS_END = "<</EM>>"
-        const val centerStart = "<<C>>"
     }
 
     /** Tunables for remote adb print tests (defaults match production checkout print). */
@@ -81,8 +81,7 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "isAvailable" -> runPrinterTask(result) {
-                    getThermalPrinterBinder() != null &&
-                        runCatching { Class.forName(MANAGER_CLASS) }.isSuccess
+                    isThermalAvailable()
                 }
 
                 "printBytes" -> {
@@ -145,14 +144,18 @@ class MainActivity : FlutterActivity() {
 
                 "openInstallPermissionSettings" -> {
                     try {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                            val intent = Intent(
-                                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                                Uri.parse("package:$packageName"),
-                            )
-                            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            startActivity(intent)
-                        }
+                        val intent =
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                Intent(
+                                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                    Uri.parse("package:$packageName"),
+                                )
+                            } else {
+                                // API 22 (V1): unknown-sources lives under Security settings.
+                                Intent(Settings.ACTION_SECURITY_SETTINGS)
+                            }
+                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        startActivity(intent)
                         result.success(null)
                     } catch (error: Throwable) {
                         result.error("SETTINGS", error.message, null)
@@ -185,26 +188,38 @@ class MainActivity : FlutterActivity() {
         if (!apk.isFile) {
             throw IllegalArgumentException("APK not found: ${apk.absolutePath}")
         }
-        // V1 (API 22): PackageInstaller only reliably opens file:// URIs.
-        // FileProvider content:// often fails to show/install on Android 5.1.
-        val intent = Intent(Intent.ACTION_VIEW).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                val uri = FileProvider.getUriForFile(
-                    this@MainActivity,
-                    "$packageName.fileprovider",
-                    apk,
-                )
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            // P9 / phone: FileProvider content://
+            val uri = FileProvider.getUriForFile(
+                this,
+                "$packageName.fileprovider",
+                apk,
+            )
+            val intent = Intent(Intent.ACTION_VIEW).apply {
                 setDataAndType(uri, "application/vnd.android.package-archive")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            } else {
-                val exportDir = externalCacheDir ?: cacheDir
-                val export = File(exportDir, "ota-install.apk")
-                apk.copyTo(export, overwrite = true)
-                export.setReadable(true, false)
-                @Suppress("DEPRECATION")
-                setDataAndType(Uri.fromFile(export), "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
+            startActivity(intent)
+            return
+        }
+
+        // Pre-N: PackageInstaller reads public Download + file://.
+        @Suppress("DEPRECATION")
+        val downloadDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+        if (!downloadDir.exists() && !downloadDir.mkdirs()) {
+            throw IllegalStateException("Cannot create Download dir: ${downloadDir.absolutePath}")
+        }
+        val export = File(downloadDir, "lukice_pos-ota.apk")
+        apk.copyTo(export, overwrite = true)
+        @Suppress("DEPRECATION")
+        export.setReadable(true, false)
+        Log.i(TAG, "OTA install via Download: ${export.absolutePath} (${export.length()} bytes)")
+
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            @Suppress("DEPRECATION")
+            setDataAndType(Uri.fromFile(export), "application/vnd.android.package-archive")
         }
         startActivity(intent)
     }
@@ -346,11 +361,16 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    private fun isThermalAvailable(): Boolean {
+        return getThermalPrinterBinder() != null &&
+            runCatching { Class.forName(MANAGER_CLASS) }.isSuccess
+    }
+
     private fun printBytes(bytes: ByteArray) {
-        // P9: do not feed raw ESC/POS bytes (UTF-8/controls can garble).
-        // Convert to text and use addString / printString.
+        // Do not feed raw ESC/POS bytes (UTF-8/controls can garble on thermal path).
+        val text = decodeEscPosAsText(bytes)
         withManager(PrintOptions()) { manager, managerClass ->
-            printTextOnManager(manager, managerClass, decodeEscPosAsText(bytes))
+            printTextOnManager(manager, managerClass, text)
         }
     }
 

@@ -57,7 +57,7 @@ class AppUserEntity extends Equatable {
   /// Menu code prefixes (`a1+b`). Empty = all dish groups.
   /// Super / POS admin always has full menu access regardless of this field.
   /// General (`a…`): shop admin + empty/ALL, or an explicit `a` / `a1` / `a2` grant.
-  /// Explicit `l+j` does not include General.
+  /// Explicit `j1+j3` does not include General.
   final String allowedMenuPrefixes;
 
   /// Selling workflow shell. Missing / unknown → [PosMode.retail].

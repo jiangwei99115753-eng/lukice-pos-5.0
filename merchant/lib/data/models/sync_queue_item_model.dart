@@ -11,6 +11,8 @@ class SyncQueueItemModel extends SyncQueueItemEntity {
     required super.updatedAt,
     super.lastError,
     super.nextAttemptAt,
+    super.amount,
+    super.detail,
   });
 
   factory SyncQueueItemModel.fromDatabase(Map<String, Object?> row) {
@@ -27,6 +29,26 @@ class SyncQueueItemModel extends SyncQueueItemEntity {
     );
   }
 
+  factory SyncQueueItemModel.fromDatabaseEnriched(Map<String, Object?> row) {
+    final amountRaw = row['amount'];
+    final amount = amountRaw is num ? amountRaw.toDouble() : null;
+    final detailRaw = row['detail'];
+    final detail = detailRaw == null ? null : detailRaw.toString().trim();
+    return SyncQueueItemModel(
+      id: row['id'] as String,
+      entityType: row['entityType'] as String,
+      entityId: row['entityId'] as String,
+      status: row['status'] as String,
+      attempts: (row['attempts'] as num?)?.toInt() ?? 0,
+      lastError: row['lastError'] as String?,
+      nextAttemptAt: _parseDate(row['nextAttemptAt'] as String?),
+      createdAt: DateTime.parse(row['createdAt'] as String),
+      updatedAt: DateTime.parse(row['updatedAt'] as String),
+      amount: amount,
+      detail: detail == null || detail.isEmpty ? null : detail,
+    );
+  }
+
   SyncQueueItemEntity toEntity() {
     return SyncQueueItemEntity(
       id: id,
@@ -38,6 +60,8 @@ class SyncQueueItemModel extends SyncQueueItemEntity {
       nextAttemptAt: nextAttemptAt,
       createdAt: createdAt,
       updatedAt: updatedAt,
+      amount: amount,
+      detail: detail,
     );
   }
 

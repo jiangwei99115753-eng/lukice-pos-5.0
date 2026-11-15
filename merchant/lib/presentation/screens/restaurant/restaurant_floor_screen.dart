@@ -4,7 +4,6 @@ import 'package:sliding_up_panel/sliding_up_panel.dart';
 
 import '../../../core/constants/app_support.dart';
 import '../../../core/l10n/app_strings.dart';
-import '../../../core/services/menu/menu_code_prefix.dart';
 import '../../../core/services/menu/menu_localized_text.dart';
 import '../../../core/services/menu/restaurant_dish_kind.dart';
 import '../../../core/services/sales/lak_amount_input.dart';
@@ -60,7 +59,7 @@ class _RestaurantFloorScreenState extends ConsumerState<RestaurantFloorScreen> {
     final menu = menuState.menu;
     final products = menu == null
         ? const <ProductEntity>[]
-        : MenuCodePrefix.restaurantCatalog(menu).sellableProducts;
+        : menu.sellableProducts;
     final active = state.activeOrder;
     final draftName = state.draftTableName;
     final compact = AppSizes.isCompact(context);

@@ -6,11 +6,9 @@ import '../../../core/constants/app_support.dart';
 import '../../../core/errors/app_error_codes.dart';
 import '../../../core/l10n/app_locale.dart';
 import '../../../core/l10n/app_strings.dart';
-import '../../../core/services/menu/menu_code_prefix.dart';
 import '../../../core/services/menu/menu_localized_text.dart';
 import '../../../core/services/sales/lak_amount_input.dart';
 import '../../../core/themes/app_sizes.dart';
-import '../../../domain/entities/company_menu_member_entity.dart';
 import '../../../domain/entities/menu_category_entity.dart';
 import '../../../domain/entities/menu_group_entity.dart';
 import '../../../domain/entities/menu_snapshot_entity.dart';
@@ -21,10 +19,6 @@ import '../../providers/menu/menu_notifier.dart';
 import '../../providers/menu/menu_state.dart';
 import '../../widgets/app_empty_state.dart';
 import 'components/local_price_dialog.dart';
-
-MenuSnapshotEntity _catalogForMode(MenuSnapshotEntity menu, {required bool restaurantMode}) {
-  return restaurantMode ? MenuCodePrefix.restaurantCatalog(menu) : menu;
-}
 
 class MenuScreen extends ConsumerWidget {
   const MenuScreen({super.key});
@@ -68,9 +62,7 @@ class MenuScreen extends ConsumerWidget {
     final state = ref.watch(menuNotifierProvider);
     final notifier = ref.read(menuNotifierProvider.notifier);
     final menu = state.menu;
-    final stoppedCount = menu == null
-        ? 0
-        : _catalogForMode(menu, restaurantMode: restaurantMode).stoppedProducts.length;
+    final stoppedCount = menu == null ? 0 : menu.stoppedProducts.length;
 
     return Scaffold(
       appBar: AppBar(
@@ -82,43 +74,10 @@ class MenuScreen extends ConsumerWidget {
                   ? null
                   : () => _StoppedSaleSheet.show(
                         context,
-                        catalog: _catalogForMode(menu, restaurantMode: restaurantMode),
+                        catalog: menu,
                         strings: s,
                       ),
               child: Text(s.stoppedSaleCount(stoppedCount)),
-            ),
-          if (menu != null && !restaurantMode)
-            IconButton(
-              tooltip: s.selectGroupsTooltip,
-              onPressed: state.isSavingPreferences
-                  ? null
-                  : () async {
-                      final result = await showDialog<_GroupSelectionResult>(
-                        context: context,
-                        builder: (context) => _GroupSelectionDialog(
-                          groups: menu.groups,
-                          selectedGroupIds: menu.selectedGroupIds,
-                          strings: s,
-                          canEditCompanyAccounts:
-                              session?.user.isAdminOrAccountant == true,
-                          selfUserId: session?.user.id ?? '',
-                        ),
-                      );
-                      if (result != null) {
-                        await notifier.saveSelectedGroups(
-                          result.groupIds,
-                          targetUserId: result.targetUserId,
-                        );
-                        if (context.mounted &&
-                            result.targetUserId.isNotEmpty &&
-                            result.targetUserId != session?.user.id) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('已保存该公司账号的菜单偏好')),
-                          );
-                        }
-                      }
-                    },
-              icon: const Icon(Icons.tune),
             ),
           IconButton(
             tooltip: s.sync,
@@ -166,9 +125,7 @@ class _MenuBody extends StatelessWidget {
       );
     }
 
-    final catalog = _catalogForMode(menu, restaurantMode: restaurantMode);
-    // Retail and restaurant both respect selectedGroupIds (Sheet UserMenu prefs).
-    final groups = catalog.visibleGroups;
+    final groups = menu.visibleGroups;
 
     return Column(
       children: [
@@ -179,9 +136,7 @@ class _MenuBody extends StatelessWidget {
               ? AppEmptyState(
                   icon: Icons.filter_alt_off_outlined,
                   title: restaurantMode ? s.noRestaurantMenu : s.noGroupsSelected,
-                  message: restaurantMode
-                      ? '${s.syncSichuanHint}\n$supportContact'
-                      : s.tapFilterHint,
+                  message: '${s.connectAndSync}\n$supportContact',
                 )
               : ListView.builder(
                   padding: const EdgeInsets.all(AppSizes.padding),
@@ -190,9 +145,9 @@ class _MenuBody extends StatelessWidget {
                     final group = groups[index];
                     return _MenuGroupCard(
                       group: group,
-                      categories: catalog.categories,
-                      products: catalog.sellableProducts,
-                      salesQuantity: catalog.groupSalesQuantities[group.id] ?? 0,
+                      categories: menu.categories,
+                      products: menu.sellableProducts,
+                      salesQuantity: menu.groupSalesQuantities[group.id] ?? 0,
                       strings: s,
                     );
                   },
@@ -381,13 +336,8 @@ class _StoppedSaleSheetBody extends ConsumerWidget {
     final s = strings;
     final menuLocale = ref.watch(menuLocaleProvider);
     final isSavingPrice = ref.watch(menuNotifierProvider.select((state) => state.isSavingPrice));
-    final restaurantMode =
-        ref.watch(authNotifierProvider.select((state) => state.session?.user.isRestaurantMode)) ??
-            false;
     final liveMenu = ref.watch(menuNotifierProvider.select((state) => state.menu));
-    final catalog = liveMenu == null
-        ? initialCatalog
-        : _catalogForMode(liveMenu, restaurantMode: restaurantMode);
+    final catalog = liveMenu ?? initialCatalog;
     final stopped = [...catalog.stoppedProducts]
       ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
 
@@ -470,163 +420,6 @@ class _ErrorBanner extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _GroupSelectionResult {
-  final Set<String> groupIds;
-  final String targetUserId;
-
-  const _GroupSelectionResult({
-    required this.groupIds,
-    this.targetUserId = '',
-  });
-}
-
-class _GroupSelectionDialog extends ConsumerStatefulWidget {
-  final List<MenuGroupEntity> groups;
-  final Set<String> selectedGroupIds;
-  final AppStrings strings;
-  final bool canEditCompanyAccounts;
-  final String selfUserId;
-
-  const _GroupSelectionDialog({
-    required this.groups,
-    required this.selectedGroupIds,
-    required this.strings,
-    this.canEditCompanyAccounts = false,
-    this.selfUserId = '',
-  });
-
-  @override
-  ConsumerState<_GroupSelectionDialog> createState() => _GroupSelectionDialogState();
-}
-
-class _GroupSelectionDialogState extends ConsumerState<_GroupSelectionDialog> {
-  late Set<String> _selectedGroupIds = {...widget.selectedGroupIds};
-  String _targetUserId = '';
-  List<CompanyMenuMemberEntity> _members = const [];
-  bool _loadingMembers = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _targetUserId = widget.selfUserId;
-    if (widget.canEditCompanyAccounts) {
-      _loadingMembers = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) => _loadMembers());
-    }
-  }
-
-  Future<void> _loadMembers() async {
-    final members = await ref.read(menuNotifierProvider.notifier).listCompanyMembers();
-    if (!mounted) {
-      return;
-    }
-    setState(() {
-      _members = members;
-      _loadingMembers = false;
-      if (_targetUserId.isEmpty && widget.selfUserId.isNotEmpty) {
-        _targetUserId = widget.selfUserId;
-      }
-    });
-  }
-
-  void _onTargetChanged(String? userId) {
-    final id = userId ?? widget.selfUserId;
-    setState(() {
-      _targetUserId = id;
-      if (id.isEmpty || id == widget.selfUserId) {
-        _selectedGroupIds = {...widget.selectedGroupIds};
-        return;
-      }
-      CompanyMenuMemberEntity? member;
-      for (final m in _members) {
-        if (m.id == id) {
-          member = m;
-          break;
-        }
-      }
-      _selectedGroupIds = {...?member?.selectedGroupIds};
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final s = widget.strings;
-    final menuLocale = ref.watch(menuLocaleProvider);
-    return AlertDialog(
-      title: Text(s.selectGroups),
-      content: SizedBox(
-        width: 420,
-        height: 440,
-        child: Column(
-          children: [
-            if (widget.canEditCompanyAccounts) ...[
-              if (_loadingMembers)
-                const Padding(
-                  padding: EdgeInsets.only(bottom: 12),
-                  child: LinearProgressIndicator(),
-                )
-              else if (_members.length > 1)
-                DropdownButtonFormField<String>(
-                  value: _targetUserId.isEmpty ? widget.selfUserId : _targetUserId,
-                  decoration: const InputDecoration(
-                    labelText: '账号（admin/会计可改本公司）',
-                    isDense: true,
-                  ),
-                  items: [
-                    for (final m in _members)
-                      DropdownMenuItem(
-                        value: m.id,
-                        child: Text(
-                          '${m.displayName}${m.jobTitle.isNotEmpty ? ' · ${m.jobTitle}' : ''}'
-                          '${m.id == widget.selfUserId ? '（本机）' : ''}',
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                  ],
-                  onChanged: _onTargetChanged,
-                ),
-              if (_members.length > 1) const SizedBox(height: 8),
-            ],
-            Expanded(
-              child: ListView(
-                children: [
-                  for (final group in widget.groups)
-                    CheckboxListTile(
-                      value: _selectedGroupIds.contains(group.id),
-                      title: Text(MenuLocalizedText.resolve(group.name, menuLocale)),
-                      onChanged: (selected) {
-                        setState(() {
-                          if (selected ?? false) {
-                            _selectedGroupIds.add(group.id);
-                          } else {
-                            _selectedGroupIds.remove(group.id);
-                          }
-                        });
-                      },
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(s.cancel)),
-        FilledButton(
-          onPressed: () => Navigator.pop(
-            context,
-            _GroupSelectionResult(
-              groupIds: _selectedGroupIds,
-              targetUserId: _targetUserId == widget.selfUserId ? '' : _targetUserId,
-            ),
-          ),
-          child: Text(s.save),
-        ),
-      ],
     );
   }
 }

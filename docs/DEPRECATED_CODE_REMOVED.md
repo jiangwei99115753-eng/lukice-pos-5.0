@@ -1,6 +1,8 @@
-# app_60 废弃代码清理（2026-08-17）
+# merchant/ 废弃代码清理（2026-08-17）
 
-5.0 商户 `app_60/lib/` 第二轮清理：移除无 UI 入口的管理端 dead code，6.0 预研迁出。
+> 原目录名 **`app_60/`**；现 **`05_merchant_5.0/merchant/`**。管理端已迁 **`06_admin_5.0/`**。
+
+5.0 商户 `merchant/lib/` 第二轮清理：移除无 UI 入口的管理端 dead code，6.0 预研迁出。
 
 ## 迁出（6.0 预研 → `wip_6.0/merchant/`）
 
@@ -42,9 +44,9 @@
 
 ## 管理端真源
 
-商户/计费/VIP/用户管理 UI 在 **`admin_app/`** + **`server/`** + 5.0 GAS 管理 action，不在 `app_60`。
+商户/计费/VIP/用户管理 UI 在 **`06_admin_5.0/admin/`** + **`06_admin_5.0/server/`** + 5.0 GAS 管理 action，不在 `merchant/`。
 
-## app_60/p9 混线清理（2026-08-17 P1）
+## merchant/p9 混线清理（2026-08-17 P1）
 
 迁至 **`_archive/p9_legacy_34/`**：`rebuild_lukice_3/4`、`run_lukice_pos_3/4`、3/4 desktop、`ubuntu_finish_51013033.sh`。
 
@@ -52,15 +54,8 @@
 
 ## 文档 / 产物整理（2026-08-17 P2）
 
-- `docs/5.0_HANDOFF.md` → 指针；真源 `apps_script_5.0/docs/5.0_HANDOFF.md`
-- 3.0 方案（`SETTLEMENT_3.0.md`、`docs/结算方案.md` 等）文首加归档说明
-- `INSTALL.md` / `PROJECT.md` 路径改为 `~/Desktop/…`
-- `android-kotlin-pin.mdc`（两处）去掉绝对 pin 路径
-- 新增 `app_60/tool/README.md`、`releases/README.md`
+- `docs/5.0_HANDOFF.md` 真源：`05_merchant_5.0/docs/5.0_HANDOFF.md`
+- 3.0 方案文首加归档说明
+- `android-kotlin-pin.mdc` 去掉绝对 pin 路径
+- 新增 `merchant/tool/README.md`、`releases/README.md`
 - 删除 `releases/linux/*51013032*` 及重复短文件名 zip（约 40MB）
-
-## v1 / api22 OTA 客户端（2026-08-17 P4）
-
-- `app_update_service.dart`：`packageName == com.lukice.pos.v4.api22` → `platform=api22`（优先于 ABI=v7a→p9 误判）
-- 缓存清理 regex 增加 `api22` 前缀
-- **须重新打 api22 包并上传 Drive 后，V1 机上才生效**

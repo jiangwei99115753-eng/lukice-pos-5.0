@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # 在 Ubuntu 测试机 **本机终端** 运行（无需 Mac SSH）。
-# 前置：~/lukice_pos_5 已是 merchant 同步树（Mac rsync 或 U 盘解压 lukice_pos_5_app60.tgz）。
+# 前置：~/lukice_pos_5 已是 merchant 同步树（Mac rsync 或 U 盘解压 lukice_pos_5_merchant.tgz）。
 #
-#   bash /path/to/apps_script_5.0/pack_upload/run_on_ubuntu_local.sh
+#   bash /path/to/LukicePOS/05_merchant_5.0/pack_upload/run_on_ubuntu_local.sh
 set -euo pipefail
 
 ROOT="${LUKICE5_ROOT:-$HOME/lukice_pos_5}"

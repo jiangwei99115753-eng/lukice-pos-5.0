@@ -11,7 +11,7 @@ void main() {
     MenuGroupEntity(id: 'show', name: '表演', sortOrder: 3, version: 1, updatedAt: updatedAt),
   ];
 
-  test('visible groups use user selection and sales quantity ordering', () {
+  test('visible groups ignore device selection and sort by sales then sheet order', () {
     final snapshot = MenuSnapshotEntity(
       version: 1,
       syncedAt: updatedAt,
@@ -22,7 +22,7 @@ void main() {
       groupSalesQuantities: const {'boat': 3, 'tour': 8},
     );
 
-    expect(snapshot.visibleGroups.map((group) => group.id), ['tour', 'boat']);
+    expect(snapshot.visibleGroups.map((group) => group.id), ['tour', 'boat', 'show']);
   });
 
   test('empty user selection displays all groups using sheet order', () {

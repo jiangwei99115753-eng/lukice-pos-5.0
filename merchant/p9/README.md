@@ -10,6 +10,6 @@
 | `ensure_adb.sh` / `install.sh` | P9 adb 安装辅助 |
 | `UPDATE.md` | 5.0 OTA 说明（Linux/Android） |
 
-Mac 侧发版 / rsync / Drive：`apps_script_5.0/pack_upload/release_linux_50.sh`、`finish_merchant_50_ubuntu.sh`。
+Mac 侧发版 / rsync / Drive：`05_merchant_5.0/pack_upload/release_linux_50.sh`、`finish_merchant_50_ubuntu.sh`。
 
 4.0 Ubuntu 脚本在 monorepo 根 `p9/`（`~/lukice_pos_4`），**不要**在 `~/lukice_pos_5` 跑 4.0 脚本。

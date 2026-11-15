@@ -21,7 +21,7 @@
 ## 一键处理
 
 ```bash
-cd /Users/jiang/Desktop/lukice_pos_p9
+cd /Users/jiang/Desktop/LukicePOS/05_merchant_5.0/merchant
 ./tool/process_menu_images.sh
 ```
 
@@ -66,7 +66,7 @@ python3 - <<'PY'
 from pathlib import Path
 import re, csv
 root = Path('.')
-seed = (root/'apps_script/MenuSeed.gs').read_text()
+seed = (root/'gas/MenuSeed.gs').read_text()
 rows = []
 for m in re.finditer(r'\{([^}]*)\}', seed):
     b = m.group(1)

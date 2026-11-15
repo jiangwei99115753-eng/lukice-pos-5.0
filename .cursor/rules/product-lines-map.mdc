@@ -14,7 +14,7 @@ alwaysApply: true
 
 ## 认线（优先级）
 
-1. **versionCode 轨：** `29*`→2.0 · `41*`→4.0 · `51*`→5.0 · `61*`→v1/api22  
+1. **versionCode 轨：** `29*`→2.0 · `41*`→4.0 · `51*`→5.0 · `61*`→v1/api22 · `71*`→管理端（9 位 `{轨}{YYMMDD}{seq}`，见 `docs/PACK_VERSION.md`）  
 2. **界面品牌：** Lukice POS 2.0 / 4.0 / 5.0  
 3. **包名：** `com.lukice.pos`→2.0 · `com.lukice.pos.v4`→4.0/5.0（看 code）· `com.lukice.pos.v4.api22`→v1  
 4. 用户口头说「2.0 / 4.0 / 5.0 / 6.0 / v1 / Ubuntu」
@@ -24,19 +24,22 @@ alwaysApply: true
 | 线 | 商户 Flutter | 商户 GAS | 管理端 | Server | 打包 |
 |----|--------------|----------|--------|--------|------|
 | **2.0** | `LukicePOS/02_merchant_2.0/lukice_pos_p9/` | `02_merchant_2.0/gas/` | — | — | `02_merchant_2.0/pack_upload/` |
-| **4.0** | `Desktop/lukice_pos_p9_4.0/merchant/` | `lukice_pos_p9_4.0/gas/` | **`apps_script_5.0/admin/`** | **`apps_script_5.0/server/`** | `04_merchant_4.0_and_5.0/pack_upload/` |
-| **5.0** | **`apps_script_5.0/merchant/`** | **`apps_script_5.0/gas/`** | **`apps_script_5.0/admin/`** | **`apps_script_5.0/server/`** | **`pack_upload/`** |
-| **v1** | 同 5.0 `merchant/` | 同 5.0 `gas/` | — | — | 同 5.0 `pack_upload/release_api22_50.sh` |
-| **6.0 预研** | `apps_script_5.0/wip_6.0/` | **尚无** | 未定 | 未定 | **禁止打进 5.0 发版** |
+| **4.0** | `LukicePOS/04_merchant_4.0/merchant/` | `04_merchant_4.0/gas/` | **`06_admin_5.0/admin/`** | **`06_admin_5.0/server/`** | `04_merchant_4.0/pack_upload/` |
+| **5.0** | **`05_merchant_5.0/merchant/`** | **`05_merchant_5.0/gas/`** | **`06_admin_5.0/admin/`** | **`06_admin_5.0/server/`** | **`05_merchant_5.0/pack_upload/`** |
+| **v1** | **`07_merchant_v1/merchant/`** | 现网仍走 **5.0 GAS**（共用 Web App） | — | — | **`07_merchant_v1/pack_upload/`** |
+| **6.0 预研** | `05_merchant_5.0/wip_6.0/` | **尚无** | 未定 | 未定 | **禁止打进 5.0 发版** |
 
 ## 易混名（记死）
 
-- **`merchant/`**（原 `app_60/`）= **5.0 商户 Flutter**，不是产品 6.0。  
-- **`lukice_pos_p9_4.0/merchant/`** = **4.0 商户**，不是 5.0；**禁止**用它 rsync 到 `~/lukice_pos_5` 发 5.0。  
-- **`server60/`**、根 **`server/`**、根 **`admin_app/`**（4.0 monorepo）→ **已删**；5.0 改 **`apps_script_5.0/server/`** / **`admin/`**。  
+- **`05_merchant_5.0/merchant/`**（原 `app_60/`）= **5.0 商户 Flutter**，不是产品 6.0。  
+- **`04_merchant_4.0/merchant/`** = **4.0 商户**，不是 5.0；**禁止**用它 rsync 到 `~/lukice_pos_5` 发 5.0。  
+- **`server60/`**、旧根 **`server/`** / **`admin_app/`** → **已删**；管理端改 **`06_admin_5.0/server/`** / **`admin/`**。  
+- **`05_merchant_5.0/admin/` · `server/`** → **已迁到 `06_admin_5.0/`**。  
 - **`_archive/`**（`Desktop/LukicePOS`）= 3.0 / V1 备份，非现网。  
-- **Desktop 四夹已收进 `LukicePOS/`**。`Desktop/lukice_pos` 已删（2.0 用 `LukicePOS/02_merchant_2.0/`）；`lukice_pos_p9_4.0`、`產品圖片` symlink 仍指向 4.0/5.0 与菜单图。  
-- **`apps_script_5.0/`** = 5.0 工作区（`gas` + `server` + `admin` + `merchant` + `pack_upload`）。
+- 桌面旧名 `lukice_pos`、`lukice_pos_p9_4.0` **已删**。现网只认 `LukicePOS/02_merchant_2.0` · `04_merchant_4.0` · `05_merchant_5.0` · `06_admin_5.0` · **`07_merchant_v1`**。`產品圖片` symlink 仍指向菜单图。  
+- **`05_merchant_5.0/`** = 5.0 **商户**工作区（gas + merchant + pack_upload）。  
+- **`07_merchant_v1/`** = **v1 / api22** 商户工作区（merchant + pack_upload；OTA 仍走 5.0 Web App）。  
+- **`06_admin_5.0/`** = 管理端 Flutter + Server。
 
 ## Web App / Drive / 前缀（商户 OTA）
 
@@ -54,8 +57,9 @@ OTA 上传路径：`release-50.mdc`（5.0）· `ota-upload-paths.mdc`。混线�
 | 目录 | 产品线 |
 |------|--------|
 | `~/lukice_pos_4` · `lukice_pos_4` | 4.0 商户 |
-| `~/lukice_pos_5` · `lukice_pos_5` | **5.0 商户**（源 = `merchant/` rsync） |
-| `~/lukice_pos_admin` | 5.0 管理端 |
+| `~/lukice_pos_5` · `lukice_pos_5` | **5.0 商户**（源 = `05_merchant_5.0/merchant/` rsync） |
+| `~/dev/lukice_pos_5_v1pack` | **v1**（源 = `07_merchant_v1/merchant/` rsync） |
+| `~/lukice_pos_admin` | 管理端 |
 
 Ubuntu 报障：**先看界面 4.0 还是 5.0**，再改对应 Mac 源树。
 

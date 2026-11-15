@@ -13,7 +13,7 @@ abstract class PrinterRepository {
 
   Future<Result<bool>> isBuiltInPrinterAvailable();
 
-  /// On Android, default to P9 built-in as front if no front printer is set.
+  /// On Android, default to built-in thermal as front if no front printer is set.
   Future<Result<void>> ensureDefaultBuiltInPrinter();
 
   Future<Result<List<PrinterProfileEntity>>> scanPrinters();
